@@ -4,6 +4,10 @@ Useful Links (to use as references for Readme.md)
  - https://www.codequoi.com/programmation-reseau-via-socket-en-c/	(Netwrok programming in C)
  - https://elearning.intra.42.fr/notions/ft_p/subnotions			(Intra videos for server / client basic implementations)
 
+ - https://www.geeksforgeeks.org/operating-systems/blocking-and-nonblocking-io-in-operating-system/ (Non Blocking I/O)
+ - https://libera.chat/guides/clients (Choosing IRC client)
+ - https://www.ionos.fr/digitalguide/serveur/know-how/irc/ (IRC basic definition)
+
 
 Notes :
 
