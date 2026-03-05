@@ -1,7 +1,8 @@
 Useful Links (to use as references for Readme.md)
 
  - https://ircdocs.horse/											(Global IRC documentation)
- - https://www.codequoi.com/programmation-reseau-via-socket-en-c/	(Netwrok Programming in C)
+ - https://www.codequoi.com/programmation-reseau-via-socket-en-c/	(Netwrok programming in C)
+ - https://elearning.intra.42.fr/notions/ft_p/subnotions			(Intra videos for server / client basic implementations)
 
 
 Notes :
