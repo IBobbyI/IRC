@@ -1,8 +1,9 @@
 Useful Links (to use as references for Readme.md)
 
- - https://ircdocs.horse/	(Global IRC documentation)
+ - https://ircdocs.horse/											(Global IRC documentation)
+ - https://www.codequoi.com/programmation-reseau-via-socket-en-c/	(Netwrok Programming in C)
 
 
 Notes :
 
- - Reference client : we will most probably use hexchat (GUI + built-in file transfer)	
+ - Reference client --> we will most probably use hexchat (GUI + built-in file transfer)
