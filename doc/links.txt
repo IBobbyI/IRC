@@ -7,6 +7,8 @@ Useful Links (to use as references for Readme.md)
  - https://www.geeksforgeeks.org/operating-systems/blocking-and-nonblocking-io-in-operating-system/ (Non Blocking I/O)
  - https://libera.chat/guides/clients (Choosing IRC client)
  - https://www.ionos.fr/digitalguide/serveur/know-how/irc/ (IRC basic definition)
+ - https://jumpcloud.com/it-index/what-is-socket-programming (Socket basic definition)
+ - https://bousk.developpez.com/cours/reseau-c++/TCP/01-premiers-pas/ (Easy Socket / TCP manipulation)
 
 
 Notes :
