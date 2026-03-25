@@ -1,6 +1,6 @@
 #include "Client.hpp"
 
-Client::Client(int idx, int clientFd): _idx(idx), _clientFd(clientFd)
+Client::Client(int idx, int clientFd): _clientFd(clientFd), _idx(idx)
 {
     _operator = false;
 }

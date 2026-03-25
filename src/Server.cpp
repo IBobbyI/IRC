@@ -5,7 +5,12 @@ Server::Server(int port)
     _port = port;
     _idxFd = 1;
     _serverFd = socket(AF_INET, SOCK_STREAM, 0);
-    _fds.push_back({this->getFd(), POLLIN, 0});
+    this->addFds(this->getFd());
+    // pollfd server;
+    // server.fd = this->getFd();
+    // server.events = POLLIN;
+    // server.revents = 0;
+    // _fds.push_back(server);
 }
 
 Server::~Server()
@@ -22,6 +27,21 @@ int Server::getPort()
 int Server::getFd()
 {
     return(_serverFd);
+}
+
+void Server::addFds(int fd)
+{
+    pollfd fds;
+    fds.fd = fd;
+    fds.events = POLLIN;
+    fds.revents = 0;
+    _fds.push_back(fds);
+}
+
+void Server::addClient(int x, int fd)
+{
+    Client client(x, fd);
+    _clientTab.push_back(client);
 }
 
 void Server::bindSocket()
@@ -62,8 +82,8 @@ void Server::disconnectClient(int x)
 void Server::connectClient()
 {
     int clientFd = this->acceptClient();
-    _fds.push_back({clientFd, POLLIN, 0});
-    _clientTab.push_back({_idxFd, clientFd});
+    this->addFds(clientFd);
+    this->addClient(_idxFd, clientFd);
     _clientTab[_idxFd-1].setUsername();
     _idxFd++;
 }

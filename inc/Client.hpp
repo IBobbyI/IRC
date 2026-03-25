@@ -23,7 +23,7 @@ private:
     std::string _nickName;
     std::string _chanel;
     bool _operator;
-    struct sockaddr_in _clientAddr;
+    // struct sockaddr_in _clientAddr;
 };
 
 #endif
