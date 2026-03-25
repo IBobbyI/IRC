@@ -1,0 +1,275 @@
+
+Internet Relay Chat: 
+
+Il s’agit d’un protocole de communication permettant a un ‘client IRC’ (ou plusieurs) de se connecter a un ‘réseaux IRC’ (qui se compose de plusieurs serveurs IRC qui communique entre eux) et ainsi de communiquer avec d’autre personne connecter sur le même server ou le meme réseaux. 
+Une fois la connections au serveur établie, on va pouvoir choisir un ‘nickname’ puis joindre des ‘salons’ de discussions et échanger avec les autres connecter dans ce salon (du même réseaux).
+On pourra aussi avoir des échanges de message privée avec un user en particulier (meme si on n’est pas dans un salon, juste le même réseaux).
+
+======= Function :  =====================
+
+socket(): Create a socket (for communication).
+setsockopt(): Set option at protocole level (socket, TCP, …).
+getsockname(): Return the current add where socket	 is bound.
+getprotobyname(): returns a protoent structure for the entry from the database that matches the protocol name. Correspond à la ligne du fichier /etc/protocols qui concerne le protocole appelé.
+gethostbyname(): returns a structure of type hostent for the given host name. Name is either a hostname or a IPv4 address.
+inet_ntoa(): takes an Internet address and returns an ASCII string  representing  the  address (.).
+inet_ntop(): Convert binary ip adress to string (ipv4 ou ipv6).
+bind(): Associe une addresse a un socket.
+htons(): Convertis le byts depuis l'ordre host vers network.
+htonl(): Comme htons() mais pour des longs.
+listen(): Ecoute des connection pour le socket et limite la queu == connectionnpossible en attente le temps d'y arriver.
+poll(): permet d'ecouter (surveiller) les differents fds du tableau avec pour dernier argument le temps d'attente d'ecoute.
+
+
+Notes:
+Pour socket(); le dernier argument (int protocole) est souvent 0. cela signifie de prendre le protocle par derfaut associer au type de socket choisie.
+donc pour un socket de type SOCK_STREAM -> 0=TCP et pour SOCK_DGRAM -> 0=UDP. 
+On peut aussi utiliser la fonction getprotobyname() pour recuperer les infos d'un protocole precit et recuperer son int (->p_proto) mais c'est utilse seulement pour des protocole non standart ou il n'y a aps de par defaut comme par exemple pour les type SOCK_RAW.
+
+======= Notions :  =====================
+
+Socket:
+Un socket est un notions abstraite pour définir la connection entre deux nodes qui communiquent. Chaque socket va être relier a une combinaison unique d’adresse ip + port de connection. La communication via un socket se fait dans les deux sens (envoie et reçoit des infos). Les sockets peuvent fonctionner avec deux protocole different : TCP ou UDP.
+Un socket, qu’il soit TCP ou UDP, sera défini par un simple entier qui devra être passé aux fonctions qui l’utilisent. Sur plateformes UNIX il s’agira d’un descripteur de fichier, mais sur Windows c’est un descripteur de socket. La différence majeure est sur le type utilisé : un descripteur de socket (sous Windows donc) est un entier non signé ( unsigned int ), tandis que sous UNIX il s’agira d’un entier signé ( int ). Cela peut entraîner des avertissements supplémentaires à la compilation lors du portage d’un code d’une plateforme à l’autre.
+
+Les sockets peuvent être classé en different type de communication: ‘Stream’, ‘Datagram’  et ‘Raw’.
+> Stream Sockets: Use TCP for reliable, sequential data transmission. --> comminication continue et entiere. (TCP == bien recut)
+> Datagram Sockets: Use UDP for connectionless and faster data exchange. --> communication hachurer/ couper (pas sure d'avoir tout)
+> Raw Sockets: Enable direct access to lower layers of the networking stack, such as the IP or Ethernet layer. This capability is often used for implementing custom network protocols or for network analysis tools, and typically requires elevated privileges.
+
+====> ChatGPT :
+
+🧠 Vue d’ensemble
+| Type          | Protocole typique | Connexion | Fiabilité     | Usage                   |
+| ------------- | ----------------- | --------- | ------------- | ----------------------- |
+| `SOCK_STREAM` | TCP               | ✅ Oui     | ✅ Fiable      | Web, SSH                |
+| `SOCK_DGRAM`  | UDP               | ❌ Non     | ❌ Non garanti | DNS, jeux               |
+| `SOCK_RAW`    | (bas niveau)      | ❌ Non     | ❌ Non         | hacking / outils réseau |
+
+
+=== 🔹 SOCK_STREAM (TCP) ===
+socket(AF_INET, SOCK_STREAM, 0);
+
+👉 Caractéristiques :
+connexion établie (connect, accept)
+données ordonnées
+pas de perte
+flux continu (comme un fichier)
+
+📦 Exemple :
+HTTP
+FTP
+SSH
+
+👉 Tu écris :
+write(sock, "hello", 5);
+
+Le destinataire reçoit exactement "hello"
+
+
+=== 🔹 SOCK_DGRAM (UDP) ===
+socket(AF_INET, SOCK_DGRAM, 0);
+
+👉 Caractéristiques :
+pas de connexion
+envoi de paquets indépendants
+perte possible
+ordre non garanti
+
+📦 Exemple :
+DNS
+streaming
+jeux en ligne
+
+👉 Tu fais :
+sendto(sock, msg, size, ...);
+
+⚠️ Le message peut :
+arriver
+arriver en double
+ne jamais arriver
+
+
+=== 🔹 SOCK_RAW (niveau très bas) ===
+socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
+
+👉 Caractéristiques :
+accès direct aux paquets IP
+tu peux lire/modifier les headers
+aucun contrôle automatique
+
+📦 Exemple :
+ping (ICMP)
+sniffing réseau
+outils comme Wireshark
+🔥 Différence clé (intuition)
+SOCK_STREAM → 📞 appel téléphonique
+SOCK_DGRAM → 📬 lettres envoyées sans suivi
+SOCK_RAW → 🧪 accès au facteur + enveloppe + timbre
+⚠️ Important
+SOCK_RAW nécessite souvent :
+privilèges admin (root)
+plus complexe et dangereux
+
+===
+🧠 Résumé ultra simple
+STREAM → fiable, connecté (TCP)
+DGRAM → rapide, sans garantie (UDP)
+RAW → contrôle total (bas niveau)
+
+
+
+=== Difference entre select(), poll(), epoll() et kqueu(): ===
+Ces fonctions permettent a un server de ne pas s'arreeter sur un seul client apres un accept() / read().
+On va donc pouvoir regarder plusieurs socket en meme temps et seulement voir quand il y a un event. (comme threads pour philo)
+
+| Fonction   | Plateforme  | Performance | Scalabilité  | Verdict     |
+| ---------- | ----------- | ----------- | ------------ | ----------- |
+| `select()` | partout     | ❌ faible    | ❌ limitée    | ancien      |
+| `poll()`   | partout     | ⚠️ moyen    | ⚠️ moyen     | simple      |
+| `epoll()`  | Linux       | ✅ excellent | ✅ très élevé | ⭐ top Linux |
+| `kqueue()` | BSD / macOS | ✅ excellent | ✅ très élevé | ⭐ top macOS |
+
+🔹 select() -> Le plus vieux
+limite de sockets (~1024)
+lent (scan complet à chaque appel)
+API pénible (fd_set)
+❌ À éviter aujourd’hui sauf cas très simple
+
+🔹 poll() --> Version améliorée de select()
+pas de limite fixe
+plus simple
+mais toujours :
+> parcours complet du tableau
+> moins performant à grande échelle
+✔️ Bien pour projets simples / école
+❌ Pas idéal pour gros serveurs
+
+🔹 epoll() (Linux uniquement) -> Le meilleur choix sur Linux
+ultra performant
+ne parcourt pas toute la liste
+fonctionne par événements (event-driven)
+scalable (milliers de connexions)
+✔️ utilisé par :
+> serveurs web (NGINX)
+> systèmes haute performance
+
+🔹 kqueue() (macOS / BSD) --> équivalent de epoll() mais pour BSD/macOS
+très performant
+plus flexible (gère fichiers, signaux, etc.)
+design propre
+✔️ meilleur choix sur macOS
+
+=========================
+
+OSI Model: 
+L’Open Système Interconnection Model (OSI model), est un ensemble de règle qui régissent la communication au sein d’un réseau. Il y a 7 couches, chacune ayant un role spécifique. Cette approche rend la communication entre different appareilles / technologie plus facile.
+
+Physical Layer:
+La couche physique (ou matérielle) est la première et la plus profonde. Elle s’occupe de la connection physique entre les appareilles: cables, signaux electrique/optique, ondes…
+Elle ne transporte que des bits (0 et 1). 
+Ex: cable Ethernet, fibre optique, wifi …
+
+Data link: 
+La seconde couche en partant du bas est la couche de liaison des données. Elle permet la communication entre machines sur le même réseau local. Elle gère les adresse MAC, trames ethernet, detections erreur local.
+Ex: Protocole ethernet …
+
+Network Layer:
+La couche réseaux permet de trouver le chemin entre different réseaux. Elle gère les adresses IP et routage des paquets.  C’est cette couche qui permet d’aller sur internet.
+
+Transport Layer:
+La couche de transport s’assure que les données arrivent dans le bon ordre. Il existe 2 protocole principaux: TCP (fiable et vérifie que tout arrive)  et UDP (plus rapide mais pas de vérif).
+Ex: Web -> TCP || stream/jeux -> UDP …
+
+Session Layer: 
+La couche de session gère l’ouverture et le maintien d’une session de communication. 
+
+Presentation Layer: 
+La couche de présentation s’occupe du format des données. Elle peut compresser, chiffrer et convertir les formats.
+Ex: Encodage des données …
+
+Application Layer: 
+La couche d’application est la plus proche coté user. Elle contient les protocole utiliser par les applications.
+Port:
+Les services écoutent sur des numéros de port connus, compris entre 1 et 1023.
+Exemple:
+- 80: http (listening)
+- 443: https -> C’est le port TCP par défaut pour le trafic HTTPS. C’est une passerelle qui permet aux données d'atteindre leurs destinations avec succès et en toute sécurité.
+
+Ports: 
+Les ports sont des emplacements virtuels dans un système d'exploitation, où les connexions réseau commencent et se terminent.
+Ils aident les ordinateurs à trier le trafic réseau qu'ils reçoivent.
+Chaque port est associé à un processus ou un service spécifique.
+Les ports permettent aux ordinateurs de différencier facilement les différents types de trafic : les e-mails, par exemple, sont acheminés vers un port différent de celui des pages web, même si les deux parviennent à un ordinateur via la même connexion Internet.
+La plupart des ports sont réservés à certains protocoles ; par exemple, tous les messages HTTP (Hypertext Transfer Protocol) sont envoyés au port 80. Alors que les adresses IP permettent aux messages d'être envoyés vers et depuis des appareils spécifiques, les numéros de port permettent de cibler des services ou des applications spécifiques sur ces appareils.
+
+Des types de données très différents circulent vers et depuis un ordinateur sur la même connexion réseau. L'utilisation des ports aide les ordinateurs à comprendre ce qu'ils doivent faire avec les données qu'ils reçoivent.
+Supposons que Bob transfère un enregistrement audio MP3 à Alice avec le protocole FTP (File Transfer Protocol). Si l'ordinateur d'Alice transmettait les données du fichier MP3 à l'application de messagerie d'Alice, celle-ci ne saurait pas comment les interpréter. Toutefois, comme le transfert de fichiers de Bob utilise le port désigné pour le protocole FTP (port 21), l'ordinateur d'Alice est en mesure de recevoir et de stocker le fichier.
+Pendant ce temps, l'ordinateur d'Alice peut charger simultanément des pages web HTTP en utilisant le port 80, même si les fichiers de la page web et le fichier audio MP3 arrivent sur l'ordinateur d'Alice via la même connexion WiFi.
+
+
+SERVEUR : 
+
+En TCP/ip, chacun a une adresse et se connecet a une adresse et un port.
+Un server va avoir un socket relier pour ecouter les connexions qui arrivent vers lui (en listen()).
+Si un client cherche a s'y connecter, accept() (qui va accepeter une connexion entrante vers se socket) va creer un nouveau socket relier au socket du server
+avec une stucture addr et une taille d'addresse ip vide qu'on lui donne et qui sera remplit avec les infos du clients qui s'y connecte. 
+Ce nouveau socket est independant au socket d'ecoute il va pouvoir faire des read(), write(), etc....
+
+En faite, on n'utilise pas le socket server car sinon, on ne pourrait pas avoir plusieurs client qui s'y connecet. Donc le socket server sert uniquement
+a ecouter une connection entrante et ensuite accept creer le socket pour le coté client. 
+
+
+
+VECTEURS: 
+
+En c++, les vecteurs vont permettre de gérer dynamiquement des collections de donnée. Plutot que d'avoir des tableaux statique, qui ne seront pas trop flexible, 
+les vecteurs vont permettre la redimension automatique de la taille selon les données. C'est parfais quand on ne connais pas en avance la taille des données.
+Les vacteurs permettent aussi des performances optimals pour acceder a des elements aléatoirement et pour ajouter/supp des élements.
+
+En gros, les vecteurs sont donc des tableau dynamiqeu. c'est a dire que leur taille vont changer selon le nombre d'element present (ajouter/ supprimer).
+Pour creer un vecteru, on specifie le type et l'allocateur memoire (optionel). si on ne precise pas l'allocateur, un allocateur tandard sera attribuer par defaut.
+
+Les vecterus sont ideale pour un acces aux element via un index et un redimensionnement automatique du tableua.
+De plus les vecteurs garantissent que les elements sont contingus en memoire.
+======= Methode :  =====================
+
+struct sockaddr_in {
+    sa_family_t    sin_family;
+    in_port_t      sin_port;
+    struct in_addr sin_addr;
+};
+struct in_addr {
+    uint32_t       s_addr;
+};
+
+. Créer un socket client:
+> #include <sys/socket.h>
+> int socketName = socket(AF_INET, SOCK_STREAM, 0);
+Avec: 
+	- AF_INET : pour ipv4 (adresse familly inet).
+	- SOCK_STREAM: pour un socket TCP;
+	- 0: on veut que la couche IP soit celle utiliser en dessous du transporter ?
+	Le socket (return) va être un int (fd).
+
+. Initialiser une structure sockaddr_in:
+> #include <sys/socket.h>
+> struct sockaddr_in var_name;
+> var_name.sin_family =  AF_INET ;
+> var_name.sin_port =  htons(80) ; (port 80 convertis par htons() ).
+
+. Remplir la dernière variable de la structure sockaddr_in ‘.sin_addr’: 
+> inet_pton(AF_INET, «ip_adrr», &var_name.sin_addr.s_addr);
+
+. Établir la connection vers l’adresse ip:
+> int result = connect(socketName, (struct sockaddr *)&adress, sizeof(adress));
+Return an int == 0 if success.
+
+
+
+Connexion TCP ou UDP: 
+> nc localhost portNumber
+
+
+
+
