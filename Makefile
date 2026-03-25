@@ -26,7 +26,7 @@ DONE		:= ✅
 NAME		:= ircserv
 
 SRC_DIR		:= .
-SRC			:= main.cpp			\
+SRC			:= main.cpp Server.cpp Utils.cpp Client.cpp
 
 SRC			:= $(SRC:%=$(SRC_DIR)/%)
 
