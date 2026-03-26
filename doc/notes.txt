@@ -19,7 +19,7 @@ htons(): Convertis le byts depuis l'ordre host vers network.
 htonl(): Comme htons() mais pour des longs.
 listen(): Ecoute des connection pour le socket et limite la queu == connectionnpossible en attente le temps d'y arriver.
 poll(): permet d'ecouter (surveiller) les differents fds du tableau avec pour dernier argument le temps d'attente d'ecoute.
-
+recv(): le retour de la fonction est le nombre d'octet lu.
 
 Notes:
 Pour socket(); le dernier argument (int protocole) est souvent 0. cela signifie de prendre le protocle par derfaut associer au type de socket choisie.

@@ -65,6 +65,7 @@ int Server::acceptClient()
     int clientFd = accept(_serverFd, (struct sockaddr *)&clienAddr, &clienLen);
     if ( clientFd < 0)
         error_msg("Failled to accept client.");
+    fcntl(clientFd, F_SETFL, O_NONBLOCK);
     write_msg("Client accepted !");
     return clientFd;
 }
@@ -84,8 +85,20 @@ void Server::connectClient()
     int clientFd = this->acceptClient();
     this->addFds(clientFd);
     this->addClient(_idxFd, clientFd);
-    _clientTab[_idxFd-1].setUsername();
+    _clientTab[_idxFd-1].printAnnonce();
     _idxFd++;
+}
+
+std::string Server::getInput(int x)
+{
+    std::string input;
+    // Client client = _clientTab[x - 1];
+    write_msg("Client state is " + std::to_string(_clientTab[x - 1].getState()));
+    if (_clientTab[x - 1].getState() == INPUT_COMPLETE)
+        input = readInput(_fds[x].fd);
+    else
+        _clientTab[x - 1].setUsername();
+    return(input);
 }
 
 
@@ -105,10 +118,10 @@ void Server::monitor()
         {
             if(_fds[x].revents & POLLIN)
             {
-                std::string input = readInput(_fds[x].fd);
-                if (input.empty()){
-                    this->disconnectClient(x);
-                    x--;}
+                this->getInput(x);
+                // if (input.empty()){
+                //     this->disconnectClient(x);
+                //     x--;}
             }
             if(_fds[x].revents & POLLHUP)
             {
@@ -120,6 +133,40 @@ void Server::monitor()
     } 
     
 }
+
+
+
+// void Server::monitor()
+// {
+//     while(1)
+//     {
+//         poll(_fds.data(), _idxFd, 1000);
+//         if (_idxFd >= MAX_CLIENTS)
+//             write_msg("Too many client connected!");
+//         if(_fds[0].revents & POLLIN && _idxFd < MAX_CLIENTS)
+//         {
+//             write_msg("New connection to server !");
+//             this->connectClient();
+//         }
+//         for (int x = 1; x < _idxFd; x++)
+//         {
+//             if(_fds[x].revents & POLLIN)
+//             {
+//                 std::string input = readInput(_fds[x].fd);
+//                 if (input.empty()){
+//                     this->disconnectClient(x);
+//                     x--;}
+//             }
+//             if(_fds[x].revents & POLLHUP)
+//             {
+//                 this->disconnectClient(x);
+//                 x--;
+//             }
+//         }
+//         write_msg("coucou");
+//     } 
+    
+// }
 
 
 

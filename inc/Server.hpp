@@ -2,6 +2,7 @@
 #define SERVER_HPP
 
 #include "Client.hpp"
+#include <fcntl.h>
 
 #define MAX_CLIENTS 100
 
@@ -17,6 +18,7 @@ public:
     void monitor();
     void addFds(int fd);
     void addClient(int x, int fd);
+    std::string getInput(int x);
 
     int getPort();
     int getFd();

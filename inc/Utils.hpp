@@ -5,6 +5,7 @@
 #include <unistd.h>
 #include <sys/socket.h>
 #include <vector>
+#include <sys/stat.h>
 
 #include <sys/socket.h> //socket()
 #include <netdb.h> //protoent -> getprotbyname();
@@ -12,6 +13,7 @@
 #include <arpa/inet.h>  //hton
 #include <poll.h>
 
+#define BUFFER_SIZE 1024
 
 void error_msg(std::string str);
 void write_msg(std::string str);
