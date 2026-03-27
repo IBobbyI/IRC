@@ -73,7 +73,7 @@ void Server::monitor()
 {
     while(1)
     {
-        poll(_fds.data(), _idxFd, 1000);
+        poll(_fds.data(), _idxFd, 0);
         if (_idxFd >= MAX_CLIENTS)
             write_msg("Too many client connected!");
         if(_fds[0].revents & POLLIN && _idxFd < MAX_CLIENTS)
