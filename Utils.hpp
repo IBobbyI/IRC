@@ -11,6 +11,8 @@
 #include <netinet/in.h> //sockadrr_in
 #include <arpa/inet.h>  //hton
 #include <poll.h>
+#include <bits/stdc++.h> // strtol
+
 
 
 void error_msg(std::string str);
