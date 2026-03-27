@@ -2,6 +2,8 @@
 
 Client::Client(int idx, int clientFd): _idx(idx), _clientFd(clientFd)
 {
+    // _idx = idx;
+    // _clientFd = clientFd;
     _operator = false;
 }
 
