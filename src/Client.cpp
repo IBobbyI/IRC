@@ -1,4 +1,4 @@
-#include "Client.hpp"
+#include "../inc/Client.hpp"
 
 Client::Client(int idx, int clientFd): _idx(idx), _clientFd(clientFd)
 {

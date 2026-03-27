@@ -1,3 +1,5 @@
+#include "../inc/Server.hpp"
+
 // Create channel Or get if it already exist
         // Add the creator as operator and member
     // If the channel exist check mode to see if you can join (user_limit / invite only / key recquiered)
