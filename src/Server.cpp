@@ -29,6 +29,11 @@ int Server::getFd()
     return(_serverFd);
 }
 
+Client Server::getClient(int i)
+{
+    return(_clientTab[i]);
+}
+
 void Server::addFds(int fd)
 {
     pollfd fds;
@@ -89,10 +94,22 @@ void Server::connectClient()
     _idxFd++;
 }
 
+// std::string Server::getInput(int x)
+// {
+//     std::string input;
+//     Client& client = this->getClient(x - 1);
+//     write_msg("Client state is " + std::to_string(_clientTab[x - 1].getState()));
+//     if (client.getState() == INPUT_COMPLETE)
+//         input = readInput(_fds[x].fd);
+//     else
+//         client.setUsername();
+//     return(input);
+// }
+
+
 std::string Server::getInput(int x)
 {
     std::string input;
-    // Client client = _clientTab[x - 1];
     write_msg("Client state is " + std::to_string(_clientTab[x - 1].getState()));
     if (_clientTab[x - 1].getState() == INPUT_COMPLETE)
         input = readInput(_fds[x].fd);

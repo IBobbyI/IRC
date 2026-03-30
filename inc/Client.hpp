@@ -8,10 +8,11 @@
 
 class Client{
 public:
+    Client();
     Client(int idx, int clientFd);
     ~Client();
-    // Client& operator=(Client& old);
-    // Client (Client& old);
+    Client(const Client& old);
+    Client& operator=(const Client& old);
 
     int getIdx();
     int getFd();

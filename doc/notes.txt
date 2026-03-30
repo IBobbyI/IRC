@@ -26,6 +26,7 @@ Pour socket(); le dernier argument (int protocole) est souvent 0. cela signifie 
 donc pour un socket de type SOCK_STREAM -> 0=TCP et pour SOCK_DGRAM -> 0=UDP. 
 On peut aussi utiliser la fonction getprotobyname() pour recuperer les infos d'un protocole precit et recuperer son int (->p_proto) mais c'est utilse seulement pour des protocole non standart ou il n'y a aps de par defaut comme par exemple pour les type SOCK_RAW.
 
+Quand on fait un sizeof(std::string), ce qui est renvoyer est la taille en octet de la variable et non sa longeurue. Il faut utiliser std::string.size() ou .length() pour la taille de la chaine. 
 ======= Notions :  =====================
 
 Socket:

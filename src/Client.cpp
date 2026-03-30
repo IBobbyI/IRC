@@ -11,10 +11,24 @@ Client::~Client()
 
 }
 
-// Client Client::operator=(Client& old): Client(old)
-// {
-//     return()
-// }
+Client& Client::operator=(const Client& old)
+{
+    if (this != &old)
+    {
+    _clientFd= old._clientFd;
+    _idx = old._idx;
+    _operator = old._operator;
+    _state = old._state;}
+    return(*this);
+}
+
+Client::Client(const Client& old)
+{
+    _clientFd= old._clientFd;
+    _idx = old._idx;
+    _operator = old._operator;
+    _state = old._state;
+}
 
 int Client::getFd()
 {
@@ -53,7 +67,7 @@ void Client::setUsername()
         return;
     std::string message = "Welcome "+_userName;
     this->setState(INPUT_COMPLETE);
-    send(_clientFd, message.c_str(), sizeof(message), 0);
+    send(_clientFd, message.c_str(), message.size(), 0);
     write_msg("ok, done.");
 }
 

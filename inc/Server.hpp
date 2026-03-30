@@ -22,6 +22,7 @@ public:
 
     int getPort();
     int getFd();
+    Client getClient(int i);
 
 private:
     int _port; 
