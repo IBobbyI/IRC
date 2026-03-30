@@ -29,7 +29,10 @@ std::string readInput(int fd)
         if (n < 0 )
         {
             if (errno != EAGAIN && errno != EWOULDBLOCK)
+            {
                 write_msg("Error detected while reading for input!");
+                input = "(null)";
+            }
             break;
         }
     }
