@@ -22,14 +22,15 @@ public:
 
     int getPort();
     int getFd();
-    Client& getClient(int i);
+    Client* getClient(int i);
 
 private:
     int _port; 
     int _serverFd;
     int _idxFd;
+    int _idxClient;
     std::vector<pollfd> _fds;
-    std::vector<Client> _clientTab;
+    std::vector<Client*> _clientTab; //stock pointer rather than obj to avoid memory moves.
 };
 
 #endif

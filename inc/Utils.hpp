@@ -17,6 +17,7 @@
 
 void error_msg(std::string str);
 void write_msg(std::string str);
-std::string readInput(int fd);
+// std::string getLine(std::string msg);
+// std::string readInput(int fd);
 
 #endif

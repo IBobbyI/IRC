@@ -42,12 +42,12 @@ int Client::getIdx()
 
 std::string Client::getUsername()
 {
-    return (_userName);
+    return (this->_userName);
 }
 
 std::string Client::getNickname()
 {
-    return (_nickName);
+    return (this->_nickName);
 }
 
 int Client::getState()
@@ -57,27 +57,60 @@ int Client::getState()
 
 void Client::setState(int state)
 {
-    _state = state;
+    this->_state = state;
 }
 
-void Client::setUsername()
+void Client::writeOnClient(std::string msg)
 {
-    _userName = readInput(_clientFd);
-    if(_userName.empty())
-        return;
-    std::string message = "Welcome "+_userName;
-    this->setState(INPUT_COMPLETE);
-    send(_clientFd, message.c_str(), message.size(), 0);
-    write_msg("ok, done.");
+    send(_clientFd, msg.c_str(), msg.size(), 0);
 }
 
-void Client::printAnnonce()
+void Client::askUsername()
 {
-    std::string message = "Hello, welcome to here.\n\n";
-    send(_clientFd, message.c_str(), sizeof(message), 0);
-    message.clear();
-    message = "Enter your username: \n> ";
-    send(_clientFd, message.c_str(), sizeof(message), 0);
-    message.clear();
+    writeOnClient("Successfully connected to server!\n");
+    writeOnClient("Enter your username:\n >");
+    setState(WAITING_INPUT);
 }
 
+void Client::setUsername(std::string input)
+{
+    this->_userName = input;
+    writeOnClient("Welcome "+_userName+"\n");
+    setState(INPUT_COMPLETE);
+}
+
+std::string Client::getLine()
+{
+    std::string line;
+    size_t pos;
+
+    if ((pos = _msg.find('\n')) != std::string::npos)
+    {
+        line = _msg.substr(0, pos);
+        _msg.erase(0, pos + 1);
+    }
+    return (line);
+}
+
+std::string Client::readInput()
+{
+    char buffer[BUFFER_SIZE];
+
+    int n = recv(_clientFd, buffer, sizeof(buffer), 0);
+    if (n == 0)
+        return "(null)";
+    if (n < 0 )
+    {
+        if (errno != EAGAIN && errno != EWOULDBLOCK)
+        {
+            write_msg("Error detected while reading for input!");
+            return "";
+        }
+        return "(null)";
+    }
+    _msg.append(buffer, n);
+    std::string line = getLine();
+    if(!line.empty() && _state != WAITING_INPUT)
+        std::cout << _userName <<": " << line << std::endl;
+    return(line);
+}

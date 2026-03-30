@@ -21,8 +21,12 @@ public:
     int getState();
     void setState(int state);
 
-    void setUsername();
-    void printAnnonce();
+    void writeOnClient(std::string msg);
+    void setUsername(std::string input);
+    void askUsername();
+    std::string readInput();
+    std::string getLine();
+
 
 
 private:
@@ -32,6 +36,7 @@ private:
     std::string _userName;
     std::string _nickName;
     std::string _chanel;
+    std::string _msg;
     bool _operator;
 };
 
