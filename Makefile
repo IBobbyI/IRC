@@ -6,7 +6,7 @@
 #    By: sben-has <sben-has@student.42nice.fr>      +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/03/05 10:36:36 by boschwie          #+#    #+#              #
-#    Updated: 2026/03/25 16:10:41 by sben-has         ###   ########.fr        #
+#    Updated: 2026/03/31 15:42:44 by sben-has         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -26,7 +26,7 @@ DONE		:= ✅
 NAME		:= ircserv
 
 SRC_DIR		:= ./src
-SRC			:= main.cpp	Server.cpp Utils.cpp Client.cpp \
+SRC			:= main.cpp	Server.cpp Utils.cpp Client.cpp Channel.cpp\
 
 SRC			:= $(SRC:%=$(SRC_DIR)/%)
 

@@ -14,12 +14,18 @@ public:
     Client(const Client& old);
     Client& operator=(const Client& old);
 
-    int getIdx();
     int getFd();
+    int getIdx();
+    int getState();
     std::string getUsername();
     std::string getNickname();
-    int getState();
+    int getState(int state);
+    bool isOperator();
+
     void setState(int state);
+    void setNickname(std::string nickname);
+    void setChannel(std::string channel);
+    void setOperator(bool op);
 
     void writeOnClient(std::string msg);
     void setUsername(std::string input);
@@ -27,6 +33,8 @@ public:
     std::string readInput();
     std::string getLine();
 
+    void joinChannel(std::string channel);
+    void leaveChannel(std::string channel);
 
 
 private:
@@ -35,7 +43,7 @@ private:
     int _state;
     std::string _userName;
     std::string _nickName;
-    std::string _chanel;
+    std::string _channel;
     std::string _msg;
     bool _operator;
 };

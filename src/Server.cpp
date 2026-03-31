@@ -14,6 +14,11 @@ Server::~Server()
     close(_serverFd);
     for(size_t x=0; x<_clientTab.size(); x++)
         delete(_clientTab[x]);
+    for (std::map<std::string, Channel*>::iterator it = _channels.begin(); it != _channels.end(); ++it)
+    {
+        delete it->second;
+    }   
+    _channels.clear();
 }
 
 //return port of the server.
@@ -142,6 +147,7 @@ void Server::monitor()
             if(_fds[x].revents & POLLIN)
             {
                 std::string input = this->getInput(x);
+                executeCommand(input);
                 // if (input == ""){
                 //     this->disconnectClient(x);
                 //     x--;}
@@ -155,4 +161,37 @@ void Server::monitor()
         write_msg("coucou");
     } 
     
+}
+
+void Server::executeCommand(std::string input)
+{
+    if(input.find("/") == std::string::npos)
+    {
+        write_msg("no command");
+        return;
+    }
+    std::vector<std::string> cmds;
+    cmds.push_back("/JOIN");
+    cmds.push_back("/LIST");
+    cmds.push_back("/NICK");
+    if(input.find(cmds[0]) != std::string::npos)
+    {
+        std::string line = input.substr(cmds[0].size());
+        if(line.empty())
+        {
+        write_msg("no args !");
+        return;
+        }
+        write_msg("You want to join :"+line);
+    }
+    else
+        write_msg("it's another cmds");
+
+}
+
+void Server::addChannel(std::string channel)
+{
+    Channel* chan = new Channel(channel);
+    if (!_channels.insert(std::make_pair(channel, chan)).second)
+        delete chan;
 }

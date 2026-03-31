@@ -55,9 +55,29 @@ int Client::getState()
     return (_state);
 }
 
+bool Client::isOperator()
+{
+    return(_operator);
+}
+
 void Client::setState(int state)
 {
     this->_state = state;
+}
+
+void Client::setNickname(std::string nickname)
+{
+    _nickName= nickname;
+}
+
+void Client::setChannel(std::string channel)
+{
+    _channel = channel;
+}
+
+void Client::setOperator(bool op)
+{
+    _operator = op;
 }
 
 void Client::writeOnClient(std::string msg)
@@ -113,4 +133,15 @@ std::string Client::readInput()
     if(!line.empty() && _state != WAITING_INPUT)
         std::cout << _userName <<": " << line << std::endl;
     return(line);
+}
+
+void Client::joinChannel(std::string channel)
+{
+    _channel = channel;
+}
+
+void Client::leaveChannel(std::string channel)
+{
+    if(channel == _channel)
+        _channel = "";
 }

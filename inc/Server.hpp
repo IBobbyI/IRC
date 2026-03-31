@@ -1,8 +1,10 @@
 #ifndef SERVER_HPP
 #define SERVER_HPP
 
-#include "Client.hpp"
 #include <fcntl.h>
+#include <map>
+#include "Client.hpp"
+#include "Channel.hpp"
 
 #define MAX_CLIENTS 100
 
@@ -11,18 +13,21 @@ public:
     Server(int port);
     ~Server();
 
+    int getPort();
+    int getFd();
     void bindSocket();
+    Client* getClient(int i);
+    void addFds(int fd);
+    void addClient(int x, int fd);
+
     int acceptClient();
     void connectClient();
     void disconnectClient(int x);
     void monitor();
-    void addFds(int fd);
-    void addClient(int x, int fd);
     std::string getInput(int x);
 
-    int getPort();
-    int getFd();
-    Client* getClient(int i);
+    void executeCommand(std::string input);
+    void addChannel(std::string channel);
 
 private:
     int _port; 
@@ -31,6 +36,7 @@ private:
     int _idxClient;
     std::vector<pollfd> _fds;
     std::vector<Client*> _clientTab; //stock pointer rather than obj to avoid memory moves.
+    std::map<std::string, Channel*> _channels;
 };
 
 #endif
