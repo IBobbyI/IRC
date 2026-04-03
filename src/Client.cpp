@@ -33,14 +33,13 @@ std::string Client::getNickname()
 void Client::setUsername()
 {
     std::string message = "Hello, welcome to here.\n\n";
-    send(_clientFd, message.c_str(), sizeof(message), 0);
+    send(_clientFd, message.c_str(), message.size(), 0);
     message.clear();
     message = "Enter your username: \n> ";
-    send(_clientFd, message.c_str(), sizeof(message), 0);
+    send(_clientFd, message.c_str(), message.size(), 0);
     message.clear();
     _userName = readInput(_clientFd);
-    message = "Welcome "+_userName;
-    send(_clientFd, message.c_str(), sizeof(message), 0);
+    message = "Welcome " + _userName;
+    send(_clientFd, message.c_str(), message.size(), 0);
     write_msg("ok, done.");
 }
-

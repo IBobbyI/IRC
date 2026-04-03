@@ -5,11 +5,15 @@ Server::Server(int port)
     _port = port;
     _idxFd = 1;
     _serverFd = socket(AF_INET, SOCK_STREAM, 0);
-    _fds.push_back({this->getFd(), POLLIN, 0});
+    pollfd pfd;
+    pfd.fd = _serverFd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    _fds.push_back(pfd);
 }
 
 Server::~Server()
-{  
+{
     close(_serverFd);
     // free(pollfd);
 }
@@ -41,7 +45,7 @@ int Server::acceptClient()
 {
     struct sockaddr_in  clienAddr;
     unsigned int        clienLen;
-    
+
     int clientFd = accept(_serverFd, (struct sockaddr *)&clienAddr, &clienLen);
     if ( clientFd < 0)
         error_msg("Failled to accept client.");
@@ -62,43 +66,50 @@ void Server::disconnectClient(int x)
 void Server::connectClient()
 {
     int clientFd = this->acceptClient();
-    _fds.push_back({clientFd, POLLIN, 0});
-    _clientTab.push_back({_idxFd, clientFd});
-    _clientTab[_idxFd-1].setUsername();
+    pollfd pfd;
+    pfd.fd = clientFd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    _fds.push_back(pfd);
+
+    _clientTab.push_back(Client(_idxFd, clientFd));
+    _clientTab[_idxFd - 1].setUsername();
     _idxFd++;
 }
 
 
 void Server::monitor()
 {
-    while(1)
+    while (1)
     {
-        poll(_fds.data(), _idxFd, 1000);
+        poll(&_fds[0], _idxFd, 1000);
         if (_idxFd >= MAX_CLIENTS)
             write_msg("Too many client connected!");
-        if(_fds[0].revents & POLLIN && _idxFd < MAX_CLIENTS)
+        if ((_fds[0].revents & POLLIN) && _idxFd < MAX_CLIENTS)
         {
             write_msg("New connection to server !");
             this->connectClient();
         }
         for (int x = 1; x < _idxFd; x++)
         {
-            if(_fds[x].revents & POLLIN)
+            if (_fds[x].revents & POLLIN)
             {
                 std::string input = readInput(_fds[x].fd);
-                if (input.empty()){
+                if (input.empty())
+                {
                     this->disconnectClient(x);
-                    x--;}
+                    x--;
+                }
             }
-            if(_fds[x].revents & POLLHUP)
+            if (_fds[x].revents & POLLHUP)
             {
                 this->disconnectClient(x);
                 x--;
             }
         }
         write_msg("coucou");
-    } 
-    
+    }
+
 }
 
 
@@ -178,13 +189,3 @@ void Server::monitor()
 //         }
 //     }
 // }
-
-
-
-
-
-
-
-
-
-

@@ -1,4 +1,5 @@
 #include "Utils.hpp"
+#include <cstdlib>
 
 void error_msg(std::string str)
 {
@@ -45,5 +46,3 @@ std::string readInput(int fd)
 //     std::cout << "message is: " << message << std::endl;
 //     return(message);
 // }
-
-

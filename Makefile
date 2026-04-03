@@ -6,7 +6,7 @@
 #    By: boschwie <boschwie@student.42nice.fr>      +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/03/05 10:36:36 by boschwie          #+#    #+#              #
-#    Updated: 2026/03/05 10:36:50 by boschwie         ###   ########.fr        #
+#    Updated: 2026/04/03 13:00:52 by boschwie         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -23,17 +23,22 @@ YELL		:= \033[1;33m
 DONE		:= ✅
 
 
-NAME		:= ircserv
+NAME_SERVER	:= ircserv
+NAME_CLIENT	:= ircclient
 
-SRC_DIR		:= .
-SRC			:= main.cpp			\
-
-SRC			:= $(SRC:%=$(SRC_DIR)/%)
-
+SRC_DIR		:= ./src
 INC			:= inc
 
 BUILD_DIR	:= build
-OBJ			:= $(SRC:$(SRC_DIR)/%.cpp=$(BUILD_DIR)/%.o)
+
+SERVER_SRCS := main.cpp Server.cpp Client.cpp Utils.cpp
+CLIENT_SRCS := practiceClient.cpp Client.cpp Utils.cpp
+
+SERVER_SRC	:= $(addprefix $(SRC_DIR)/, $(SERVER_SRCS))
+CLIENT_SRC	:= $(addprefix $(SRC_DIR)/, $(CLIENT_SRCS))
+
+SERVER_OBJ	:= $(patsubst $(SRC_DIR)/%.cpp,$(BUILD_DIR)/%.o,$(SERVER_SRC))
+CLIENT_OBJ	:= $(patsubst $(SRC_DIR)/%.cpp,$(BUILD_DIR)/%.o,$(CLIENT_SRC))
 
 CC			:= c++
 CFLAGS		:= -Wall -Wextra -Werror -std=c++98 -Wshadow -Wno-shadow
@@ -44,8 +49,7 @@ LDLIBS		:= $(addprefix -l,$(LIB))
 
 MAKEFLAGS	+= --silent --no-print-directory
 
-
-all		: $(NAME)
+all: server client
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp
 	printf "%-50b" \
@@ -54,13 +58,19 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp
 	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ -c $<
 	echo "$(GREEN)$(DONE)$(DEFAULT)"
 
-$(NAME): $(LIB_TARGET) $(OBJ)
+server: $(NAME_SERVER)
+$(NAME_SERVER): $(SERVER_OBJ)
 	printf "%-50b" \
-		"Compiling $(BOLD)$@... $(DEFAULT)"
-	$(CC) $(LDFLAGS) $(OBJ) $(LDLIBS) -o $(NAME)
+		"Linking $(BOLD)$@... $(DEFAULT)"
+	$(CC) $(LDFLAGS) $(SERVER_OBJ) $(LDLIBS) -o $@
 	echo "$(GREEN)$(DONE)$(DEFAULT)"
 
-bonus	: all
+client: $(NAME_CLIENT)
+$(NAME_CLIENT): $(CLIENT_OBJ)
+	printf "%-50b" \
+		"Linking $(BOLD)$@... $(DEFAULT)"
+	$(CC) $(LDFLAGS) $(CLIENT_OBJ) $(LDLIBS) -o $@
+	echo "$(GREEN)$(DONE)$(DEFAULT)"
 
 clean	:
 	printf "%-55b" "$(RED)Deleting $(BOLD)objects... $(DEFAULT)"
@@ -69,18 +79,20 @@ clean	:
 
 fclean	: clean
 	printf "%-55b" "$(RED)Deleting $(BOLD)executables... $(DEFAULT)"
-	rm -f $(NAME)
+	rm -f $(NAME_SERVER) $(NAME_CLIENT)
 	echo "$(GREEN)$(DONE)$(DEFAULT)"
 
 re		: fclean all
 
-run		: all
-	./$(NAME)
+run		: server
+	./$(NAME_SERVER)
 
-runv	: all
+run-client	: client
+	./$(NAME_CLIENT)
+
+runv	: server
 	valgrind \
 		--leak-check=full --show-leak-kinds=all --track-fds=all	\
-		./$(NAME)
+		./$(NAME_SERVER)
 
-
-.PHONY: all bonus clean fclean re run runv
+.PHONY: all server client clean fclean re run run-client runv
