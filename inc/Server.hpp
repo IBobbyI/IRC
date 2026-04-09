@@ -23,10 +23,9 @@ struct channel
     bool                has_key;
     bool                has_limit;
     unsigned int        user_limit;
-    std::set<Client*>   members;
-    std::set<Client*>   operators;
-    std::set<std::string>   invite_list;
-    // std::set<Client*>   invite_list;
+    std::set<int>   members;
+    std::set<int>   operators;
+    std::set<int>   invite_list;
 }
 
 class Server{

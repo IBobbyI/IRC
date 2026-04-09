@@ -41,8 +41,9 @@ void Client::setUsername()
     send(_clientFd, message.c_str(), sizeof(message), 0);
     message.clear();
     _userName = readInput(_clientFd);
-    message = "Welcome " + _userName;
+    // Need an other function than readinput for the first set to username (can't have the same username twice)
+    _nickName = _userName;
+    message = "Welcome " + _userName + " \n";
     send(_clientFd, message.c_str(), sizeof(message), 0);
-    write_msg("ok, done.");
 }
 
