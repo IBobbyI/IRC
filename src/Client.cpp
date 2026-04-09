@@ -41,7 +41,7 @@ void Client::setUsername()
     send(_clientFd, message.c_str(), sizeof(message), 0);
     message.clear();
     _userName = readInput(_clientFd);
-    message = "Welcome "+_userName;
+    message = "Welcome " + _userName;
     send(_clientFd, message.c_str(), sizeof(message), 0);
     write_msg("ok, done.");
 }

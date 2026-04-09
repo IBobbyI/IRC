@@ -13,6 +13,22 @@
 // Create a Channel struct (or class ?)
     // Name / Topic / All modes / Members list / Operator list / Invited list
 
+struct channel 
+{
+    std::string         name;
+    std::string         topic;
+    std::string         key;
+    bool                inv_only;
+    bool                topic_command;
+    bool                has_key;
+    bool                has_limit;
+    unsigned int        user_limit;
+    std::set<Client*>   members;
+    std::set<Client*>   operators;
+    std::set<std::string>   invite_list;
+    // std::set<Client*>   invite_list;
+}
+
 class Server{
 public:
     Server(int port);
@@ -32,7 +48,8 @@ private:
     int _serverFd;
     int _idxFd;
     std::vector<pollfd> _fds;
-    std::vector<Client> _clientTab;
+    std::map<int, Client> _clientTab;
+    str::map<std::string, channel> channel_list;
 };
 
 #endif
