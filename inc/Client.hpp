@@ -5,6 +5,7 @@
 
 class Client{
 public:
+    Client();
     Client(int idx, int clientFd);
     ~Client();
 
@@ -14,6 +15,7 @@ public:
     std::string getNickname();
 
     void setUsername();
+    void setNickname(std::string name);
 private:
     int _clientFd;
     int _idx;

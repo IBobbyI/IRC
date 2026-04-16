@@ -1,10 +1,13 @@
 #include "../inc/Client.hpp"
 
+Client::Client()
+{
+}
+
 Client::Client(int idx, int clientFd)
 {
     _idx = idx;
     _clientFd = clientFd;
-    _operator = false;
 }
 
 Client::~Client()
@@ -32,6 +35,11 @@ std::string Client::getNickname()
     return (_nickName);
 }
 
+void    Client::setNickname(std::string name)
+{
+    _nickName = name;
+}
+
 void Client::setUsername()
 {
     std::string message = "Hello, welcome to here.\n\n";
@@ -41,7 +49,7 @@ void Client::setUsername()
     send(_clientFd, message.c_str(), sizeof(message), 0);
     message.clear();
     _userName = readInput(_clientFd);
-    // Need an other function than readinput for the first set to username (can't have the same username twice)
+    // Users can't have the same username
     _nickName = _userName;
     message = "Welcome " + _userName + " \n";
     send(_clientFd, message.c_str(), sizeof(message), 0);

@@ -26,7 +26,7 @@ struct channel
     std::set<int>   members;
     std::set<int>   operators;
     std::set<int>   invite_list;
-}
+};
 
 class Server{
 public:
@@ -39,6 +39,16 @@ public:
     void disconnectClient(int x);
     void monitor();
 
+    void    newChannel(std::string name, int fd);
+    void    SendToClient(int fd, std::string &message);
+    void    SendToAll(int senderfd, std::string& message);
+    void    SendToChannel(std::string& name, std::string& message, int senderfd);
+    int    isClient(std::string& name);
+    void    changeNickname(int fd, std::string name);
+    bool    checkCommands(std::string input, int fd);
+    void    readMessage(int fd);
+
+
     int getPort();
     int getFd();
 
@@ -48,7 +58,7 @@ private:
     int _idxFd;
     std::vector<pollfd> _fds;
     std::map<int, Client> _clientTab;
-    str::map<std::string, channel> channel_list;
+    std::map<std::string, channel> channel_list;
 };
 
 #endif

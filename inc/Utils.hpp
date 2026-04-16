@@ -15,8 +15,8 @@
 
 
 
-void error_msg(std::string str);
-void write_msg(std::string str);
+void    error_msg(std::string str);
+void    write_msg(std::string str);
 std::string readInput(int fd);
 
 #endif
