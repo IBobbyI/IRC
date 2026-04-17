@@ -80,7 +80,7 @@ void Server::connectClient()
 
     // Client cl(_idxFd, clientFd);
     // _clientTab.push_back(cl);
-    _clientTab[_idxFd-1].setUsername();
+    _clientTab[clientFd].setUsername();
     _idxFd++;
 }
 
@@ -266,12 +266,17 @@ bool    Server::checkCommands(std::string input, int fd)
     //             // If k: check if key is "" if yes, ask to create a key
     //             // If l: check if user_limit is 0 if yes, ask a int to create a user_limit (can't be lower than the n of members)
     // }
+    // else if (input.substr(0, 4) = "QUIT")
+    // {
+    //     // Properly close socket and disconnect client
+    //         // call disconnectClient() and remove him from client_tab
+    // }
     else
         return (true);
     return (false);
 }
 
-void    Server::readMessage(int fd)
+std::string Server::readMessage(int fd)
 {
     std::string input;
     char buffer[1024];
@@ -287,6 +292,7 @@ void    Server::readMessage(int fd)
             SendToAll(fd, message);
         }
     }
+    return (input);
 }
 
 // ----------------------------------------------------------------------------------------------------------
@@ -308,7 +314,7 @@ void Server::monitor()
         {
             if(_fds[x].revents & POLLIN)
             {
-                std::string input = readInput(_fds[x].fd);
+                std::string input = readMessage(_fds[x].fd);
                 // Replace readInput by readMessage
                 if (input.empty()){
                     this->disconnectClient(x);
@@ -320,6 +326,6 @@ void Server::monitor()
                 x--;
             }
         }
-        write_msg("coucou");
+        write_msg("Server status");
     } 
 }

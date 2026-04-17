@@ -46,7 +46,7 @@ public:
     int    isClient(std::string& name);
     void    changeNickname(int fd, std::string name);
     bool    checkCommands(std::string input, int fd);
-    void    readMessage(int fd);
+    std::string readMessage(int fd);
 
 
     int getPort();
