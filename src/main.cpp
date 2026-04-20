@@ -13,7 +13,7 @@ int main(int argc, char *argv[])
     int port = static_cast<int>(std::strtol(argv[1], &end, 10));
 
     Server server(port);
-    write_msg("port is "+ std::to_string(server.getPort()));
+    // write_msg("port is "+ std::to_string(server.getPort()));
     server.bindSocket();
     server.monitor();
     return 0;

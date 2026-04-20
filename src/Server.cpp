@@ -160,6 +160,35 @@ void    Server::changeNickname(int fd, std::string name)
     _clientTab[fd].setNickname(name);
 }
 
+void Server::SendListChannel(int fd)
+{
+    std::string message = "Channel list: -------------\r\n";
+    std::map<std::string, channel>::iterator it = channel_list.begin();
+    SendToClient(fd, message);
+
+    while(it != channel_list.end())
+    {
+        message = "- " + it->first + " \r\n";
+        SendToClient(fd, message);
+        it++;
+    }
+}
+
+void Server::SendListClient(int fd)
+{
+    std::string message = "Client list: -------------\r\n";
+    std::map<int, Client>::iterator it = _clientTab.begin();
+    SendToClient(fd, message);
+
+    while(it != _clientTab.end())
+    {
+        message = "- " + it->second->getNickname() + " \r\n";
+        SendToClient(fd, message);
+        it++;
+    }
+}
+
+// REPLACE IF/ELSE IF BY SWITCH: CASE WITH FUNCTION FOR EVERY COMMAND
 bool    Server::checkCommands(std::string input, int fd)
 {
     // std::map<int, Client>::iterator it = _clientTab.find(fd);
@@ -167,7 +196,7 @@ bool    Server::checkCommands(std::string input, int fd)
     std::string message;
     if (input.substr(0, 5) == "JOIN ")
     {
-        channel_name = input.substr(6);
+        channel_name = input.substr(5);
         if (channel_list.find(channel_name) != channel_list.end())
         {
             if (channel_list[channel_name].inv_only == true)
@@ -188,9 +217,9 @@ bool    Server::checkCommands(std::string input, int fd)
             newChannel(channel_name, fd);
         }
     }
-    else if (input.substr(0, 8) == "PRIVMSG ")
+    else if (input.substr(0, 4) == "MSG ")
     {
-        size_t end_name = input.find(' ', 9);
+        size_t end_name = input.find(' ', 4);
         if (end_name == std::string::npos)
         {
             message = "Enter a message after the channel name\r\n";
@@ -198,8 +227,8 @@ bool    Server::checkCommands(std::string input, int fd)
         }
         else
         {
-            channel_name = input.substr(9, (end_name - 9));
-            
+            channel_name = input.substr(4, (end_name - 4));
+            write_msg(channel_name);
             if (isClient(channel_name) != -1)
             {
                 int fdToSend = isClient(channel_name);
@@ -225,7 +254,7 @@ bool    Server::checkCommands(std::string input, int fd)
     }
     else if (input.substr(0, 5) == "NICK ")
     {
-        std::string new_name = input.substr(6);
+        std::string new_name = input.substr(5);
         if (new_name.find(' ') != std::string::npos)
         {
             message = "No space in nickname please.\r\n";
@@ -233,6 +262,18 @@ bool    Server::checkCommands(std::string input, int fd)
         }
         else
             changeNickname(fd, new_name);
+    }
+    else if (input.substr(0, 5) == "LIST ")
+    {
+        std::string arg = input.substr(5);
+        message = "Usage: LIST [channel, client]\r\n";
+
+        if (arg == "channel")
+            SendListChannel(fd);
+        else if (arg == "client")
+            SendListClient(fd);
+        else
+            SendToClient(fd, message);
     }
     // else if (input.substr(0, 5) = "KICK ")  // OPERATOR COMMANDS -> "[COMMAND] channel_name [command_arguiment]"
     // {
