@@ -15,7 +15,7 @@ Server::Server(int port)
 }
 
 Server::~Server()
-{  
+{
     close(_serverFd);
     // free(pollfd);
 }
@@ -47,7 +47,7 @@ int Server::acceptClient()
 {
     struct sockaddr_in  clienAddr;
     unsigned int        clienLen;
-    
+
     int clientFd = accept(_serverFd, (struct sockaddr *)&clienAddr, &clienLen);
     if ( clientFd < 0)
         error_msg("Failled to accept client.");
@@ -112,7 +112,7 @@ void    Server::SendToClient(int fd, std::string &message)
 void    Server::SendToAll(int senderfd, std::string& message)
 {
     std::map<int, Client>::iterator it = _clientTab.begin();
-    
+
     while(it != _clientTab.end())
     {
         if (it->first != senderfd)
@@ -182,7 +182,7 @@ void Server::SendListClient(int fd)
 
     while(it != _clientTab.end())
     {
-        message = "- " + it->second->getNickname() + " \r\n";
+        message = "- " + it->second.getNickname() + " \r\n";
         SendToClient(fd, message);
         it++;
     }
@@ -368,5 +368,5 @@ void Server::monitor()
             }
         }
         write_msg("Server status");
-    } 
+    }
 }

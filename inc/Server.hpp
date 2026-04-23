@@ -7,13 +7,13 @@
 
 // Add parse for JOIN and PRIVMSG command (Xchat)
     // in readinput (utils.cpp)
-        // If JOIN (or PRIVMSG) 
+        // If JOIN (or PRIVMSG)
             // skip space and search for channel name
 
 // Create a Channel struct (or class ?)
     // Name / Topic / All modes / Members list / Operator list / Invited list
 
-struct channel 
+struct channel
 {
     std::string         name;
     std::string         topic;
@@ -43,6 +43,8 @@ public:
     void    SendToClient(int fd, std::string &message);
     void    SendToAll(int senderfd, std::string& message);
     void    SendToChannel(std::string& name, std::string& message, int senderfd);
+	void	SendListClient(int fd);
+	void	SendListChannel(int fd);
     int    isClient(std::string& name);
     void    changeNickname(int fd, std::string name);
     bool    checkCommands(std::string input, int fd);
@@ -53,7 +55,7 @@ public:
     int getFd();
 
 private:
-    int _port; 
+    int _port;
     int _serverFd;
     int _idxFd;
     std::vector<pollfd> _fds;
