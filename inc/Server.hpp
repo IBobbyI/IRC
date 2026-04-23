@@ -41,15 +41,21 @@ class Server
 		void	monitor();
 
 		void	newChannel(std::string name, int fd);
-		void	SendToClient(int fd, std::string &message);
-		void	SendToAll(int senderfd, std::string& message);
-		void	SendToChannel(std::string& name, std::string& message, int senderfd);
+		void	SendToClient(int fd, const std::string &message);
+		void	SendColoredToClient(int fd, const std::string &color, const std::string &text);
+		void	SendColoredToAll(int senderfd, const std::string &color, const std::string &text);
+		void	SendColoredToChannel(const std::string& name, const std::string &color, const std::string &message, int senderfd);
+		void	SendToAll(int senderfd, const std::string& message);
+		void	SendToChannel(const std::string& name, const std::string& message, int senderfd);
 		void	SendListClient(int fd);
 		void	SendListChannel(int fd);
 		int		isClient(std::string& name);
 		void	changeNickname(int fd, std::string name);
 		bool	checkCommands(std::string input, int fd);
 		std::string readMessage(int fd);
+
+		/* Server-side CLI/TUI rendering */
+		void	renderUI();
 
 
 		int	getPort();
@@ -62,6 +68,9 @@ class Server
 		std::vector<pollfd>	_fds;
 		std::map<int, Client>	_clientTab;
 		std::map<std::string, channel>	channel_list;
+
+		/* set/unset POLLOUT on pollfd for a given fd */
+		void	setPollOut(int fd, bool enable);
 };
 
 #endif

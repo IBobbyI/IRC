@@ -20,11 +20,18 @@ class Client
 		void	SendToSelf(std::string message);
 		bool	isEmpty(std::string str);
 
+		// outbound buffer management (non-blocking send support)
+		void	appendOut(const std::string &s);
+		bool	hasOutgoing() const;
+		std::string	&getOutBuffer();
+		void	consumeOut(size_t n);
+
 	private:
 		int			_clientFd;
 		int			_idx;
 		std::string	_userName;
 		std::string	_nickName;
+		std::string	_outBuffer;
 };
 
 #endif

@@ -92,3 +92,26 @@ void	Client::setUsername()
 	message = "Welcome " + _nickName + " \n\n";
 	SendToSelf(message);
 }
+
+void	Client::appendOut(const std::string &s)
+{
+	_outBuffer.append(s);
+}
+
+bool	Client::hasOutgoing() const
+{
+	return !_outBuffer.empty();
+}
+
+std::string	&Client::getOutBuffer()
+{
+	return _outBuffer;
+}
+
+void	Client::consumeOut(size_t n)
+{
+	if (n >= _outBuffer.size())
+		_outBuffer.clear();
+	else
+		_outBuffer.erase(0, n);
+}

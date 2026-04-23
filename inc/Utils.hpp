@@ -20,8 +20,29 @@
 # define DEFAULT	(std::string)"\033[0m"
 # define BOLD		(std::string)"\033[1m"
 
+# define MAGENTA	(std::string)"\033[35m"
+# define CYAN		(std::string)"\033[36m"
+# define WHITE		(std::string)"\033[37m"
+# define UNDERLINE	(std::string)"\033[4m"
+# define INVERT		(std::string)"\033[7m"
+
+// Terminal control sequences
+# define CLEAR_SCREEN	(std::string)"\033[2J\033[H"
+# define HIDE_CURSOR	(std::string)"\033[?25l"
+# define SHOW_CURSOR	(std::string)"\033[?25h"
+# define CLEAR_LINE	(std::string)"\033[K"
+
 void		error_msg(std::string str);
 void		write_msg(std::string str);
 std::string	readInput(int fd);
+
+// Color / TUI helpers (C++98-safe)
+std::string	colorize(const std::string &color, const std::string &text);
+void		clearScreen();
+void		moveCursor(int row, int col);
+void		hideCursor();
+void		showCursor();
+void		clearLine();
+void		write_colored(const std::string &color, const std::string &str);
 
 #endif

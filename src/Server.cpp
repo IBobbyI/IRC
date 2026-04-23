@@ -73,8 +73,16 @@ int	Server::acceptClient()
 void	Server::disconnectClient(int x)
 {
 	int	fdToClose = _fds[x].fd;
-	close(fdToClose);
 	std::map<int, Client>::iterator it = _clientTab.find(fdToClose);
+	std::string nick = "";
+	if (it != _clientTab.end())
+		nick = it->second.getNickname();
+
+	std::string announce = "[SERVER] " + nick + " has disconnected\r\n";
+	// announce to others (exclude the disconnecting fd)
+	SendColoredToAll(fdToClose, YELLOW, announce);
+
+	close(fdToClose);
 	if (it != _clientTab.end())
 		_clientTab.erase(it);
 	if (x != static_cast<int>(_fds.size()) - 1)
@@ -92,6 +100,10 @@ void	Server::connectClient()
 	_clientTab[clientFd] = n;
 
 	_clientTab[clientFd].setUsername();
+
+	// announce new connection to all other clients
+	std::string announce = "[SERVER] " + _clientTab[clientFd].getNickname() + " has connected\r\n";
+	SendColoredToAll(clientFd, CYAN, announce);
 
 	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1)
 		error_msg("Client Fcntl failed");
@@ -125,20 +137,46 @@ void	Server::newChannel(std::string name, int fd)
 	channel_list[name] = ch;
 }
 
-void	Server::SendToClient(int fd, std::string &message)
+void	Server::SendToClient(int fd, const std::string &message)
 {
-	ssize_t	sent = send(fd, message.c_str(), message.size(), MSG_NOSIGNAL);
+	std::map<int, Client>::iterator it = _clientTab.find(fd);
+	if (it == _clientTab.end())
+		return;
+
+	// If there is already pending data, enqueue new message
+	if (it->second.hasOutgoing())
+	{
+		it->second.appendOut(message);
+		setPollOut(fd, true);
+		return;
+	}
+
+	ssize_t sent = send(fd, message.c_str(), message.size(), MSG_NOSIGNAL);
 	if (sent == -1)
 	{
-		write_msg("send() failed to client");
+		if (errno == EAGAIN || errno == EWOULDBLOCK)
+		{
+			it->second.appendOut(message);
+			setPollOut(fd, true);
+		}
+		else
+		{
+			std::ostringstream ss;
+			ss << "send() failed to client fd " << fd << " errno=" << errno;
+			write_msg(ss.str());
+			// attempt to buffer so we can retry later
+			it->second.appendOut(message);
+			setPollOut(fd, true);
+		}
 	}
 	else if (static_cast<size_t>(sent) < message.size())
 	{
-		write_msg("Partial send: buffering not implemented");
+		it->second.appendOut(message.substr(sent));
+		setPollOut(fd, true);
 	}
 }
 
-void	Server::SendToAll(int senderfd, std::string& message)
+void	Server::SendToAll(int senderfd, const std::string& message)
 {
 	std::map<int, Client>::iterator it = _clientTab.begin();
 
@@ -150,7 +188,7 @@ void	Server::SendToAll(int senderfd, std::string& message)
 	}
 }
 
-void	Server::SendToChannel(std::string& name, std::string& message, int senderfd)
+void	Server::SendToChannel(const std::string& name, const std::string& message, int senderfd)
 {
 	std::map<std::string, channel>::iterator it = channel_list.find(name);
 	if (it == channel_list.end())
@@ -165,6 +203,37 @@ void	Server::SendToChannel(std::string& name, std::string& message, int senderfd
 			SendToClient(*itc, ajusted_message);
 		++itc;
 	}
+}
+
+void	Server::SendColoredToChannel(const std::string& name, const std::string &color, const std::string &message, int senderfd)
+{
+	std::map<std::string, channel>::iterator it = channel_list.find(name);
+	if (it == channel_list.end())
+		return;
+
+	std::set<int>::iterator itc = it->second.members.begin();
+	while(itc != it->second.members.end())
+	{
+		if (*itc != senderfd)
+			SendColoredToClient(*itc, color, message);
+		++itc;
+	}
+}
+
+void	Server::SendColoredToAll(int senderfd, const std::string &color, const std::string &text)
+{
+	std::map<int, Client>::iterator it = _clientTab.begin();
+	while (it != _clientTab.end())
+	{
+		if (it->first != senderfd)
+			SendColoredToClient(it->first, color, text);
+		++it;
+	}
+}
+void	Server::SendColoredToClient(int fd, const std::string &color, const std::string &text)
+{
+	std::string msg = colorize(color, text);
+	SendToClient(fd, msg);
 }
 
 int	Server::isClient(std::string& name)
@@ -238,7 +307,7 @@ bool	Server::checkCommands(std::string input, int fd)
 			if (channel_name.empty())
 			{
 				message = "Usage: JOIN <channel>\r\n";
-				SendToClient(fd, message);
+				SendColoredToClient(fd, YELLOW, message);
 				break;
 			}
 			if (channel_list.find(channel_name) != channel_list.end())
@@ -254,7 +323,12 @@ bool	Server::checkCommands(std::string input, int fd)
 					}
 				}
 				else
-					channel_list[channel_name].members.insert(fd);
+				{
+				channel_list[channel_name].members.insert(fd);
+					// announce to channel members
+					std::string msg = _clientTab[fd].getNickname() + " has joined " + channel_name + "\r\n";
+					SendColoredToChannel(channel_name, GREEN, msg, fd);
+				}
 			}
 			else
 			{
@@ -266,14 +340,14 @@ bool	Server::checkCommands(std::string input, int fd)
 			if (pos == std::string::npos)
 			{
 				message = "Usage: MSG <target> <message>\r\n";
-				SendToClient(fd, message);
+				SendColoredToClient(fd, YELLOW, message);
 				break;
 			}
 			size_t end_name = input.find(' ', pos + 1);
 			if (end_name == std::string::npos)
 			{
 				message = "Enter a message after the channel name\r\n";
-				SendToClient(fd, message);
+				SendColoredToClient(fd, YELLOW, message);
 			}
 			else
 			{
@@ -284,14 +358,14 @@ bool	Server::checkCommands(std::string input, int fd)
 				{
 					std::string sender_name = _clientTab[fd].getNickname();
 					message = sender_name + " send to you: " + input.substr(end_name + 1);
-					SendToClient(userFd, message);
+					SendColoredToClient(userFd, CYAN, message);
 				}
 				else
 				{
 					if (channel_list.find(channel_name) != channel_list.end())
 					{
 						message = input.substr(end_name + 1);
-						SendToChannel(channel_name, message, fd);
+						SendColoredToChannel(channel_name, CYAN, message, fd);
 					}
 				}
 			}
@@ -414,12 +488,82 @@ void	Server::monitor()
 					continue;
 				}
 			}
+
+			// flush outbound buffer if socket is writable
+			if (_fds[x].revents & POLLOUT)
+			{
+				int fd = _fds[x].fd;
+				std::map<int, Client>::iterator it = _clientTab.find(fd);
+				if (it != _clientTab.end() && it->second.hasOutgoing())
+				{
+					std::string &buf = it->second.getOutBuffer();
+					ssize_t sent = send(fd, buf.c_str(), buf.size(), MSG_NOSIGNAL);
+					if (sent > 0)
+					{
+						it->second.consumeOut(static_cast<size_t>(sent));
+						if (!it->second.hasOutgoing())
+							setPollOut(fd, false);
+					}
+					else if (sent == -1)
+					{
+						if (errno != EAGAIN && errno != EWOULDBLOCK)
+						{
+							this->disconnectClient(x);
+							x--;
+							continue;
+						}
+					}
+				}
+				else
+				{
+					setPollOut(fd, false);
+				}
+			}
+
 			if(_fds[x].revents & (POLLHUP | POLLERR))
 			{
 				this->disconnectClient(x);
 				x--;
 			}
 		}
-		write_msg(std::string(BOLD) + "Server status" + DEFAULT);
+		this->renderUI();
+	}
+}
+
+void	Server::renderUI()
+{
+	clearScreen();
+	std::ostringstream ss;
+	ss << BOLD << GREEN << "IRC Server" << DEFAULT << " - port: " << _port;
+	write_msg(ss.str());
+
+	ss.str(""); ss.clear();
+	ss << BLUE << "Connected clients: " << _clientTab.size() << DEFAULT;
+	write_msg(ss.str());
+
+	write_msg(std::string(BOLD) + "Clients list:" + DEFAULT);
+	int shown = 0;
+	for (std::map<int, Client>::iterator it = _clientTab.begin(); it != _clientTab.end(); ++it)
+	{
+		std::ostringstream line;
+		line << "- " << it->second.getNickname() << " (fd " << it->first << ")";
+		write_msg(line.str());
+		if (++shown >= 20)
+			break;
+	}
+}
+
+void	Server::setPollOut(int fd, bool enable)
+{
+	for (size_t i = 0; i < _fds.size(); ++i)
+	{
+		if (_fds[i].fd == fd)
+		{
+			if (enable)
+				_fds[i].events |= POLLOUT;
+			else
+				_fds[i].events &= ~POLLOUT;
+			break;
+		}
 	}
 }
