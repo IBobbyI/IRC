@@ -1,6 +1,7 @@
 #include <fcntl.h>
 #include <cstring>
 #include <cerrno>
+#include <sstream>
 
 #include "Server.hpp"
 #include "Utils.hpp"
@@ -329,16 +330,29 @@ bool	Server::checkCommands(std::string input, int fd)
 
 std::string	Server::readMessage(int fd)
 {
-	std::string	input;
-	char		buffer[1024];
-	int			n = recv(fd, buffer, sizeof(buffer), 0);
+	std::string		input;
+	std::ostringstream	ss;
+	char			buffer[1024];
+	int				n = recv(fd, buffer, sizeof(buffer), 0);
 
 	if (n > 0)
 	{
 		input.append(buffer, n);
+
+		std::map<int, Client>::iterator it = _clientTab.find(fd);
+		if (it != _clientTab.end())
+		{
+			std::string log = it->second.getNickname() + ": " + input;
+			write_msg(log);
+		}
+		else
+		{
+			ss << "Received from fd " << fd << input;
+			write_msg(ss.str());
+		}
+
 		if (checkCommands(input, fd))
 		{
-			std::map<int, Client>::iterator it = _clientTab.find(fd);
 			if (it != _clientTab.end())
 			{
 				std::string message = it->second.getNickname() + ": " + input;
