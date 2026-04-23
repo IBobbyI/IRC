@@ -1,4 +1,4 @@
-#include "../inc/Client.hpp"
+#include "Client.hpp"
 
 Client::Client()
 {
@@ -81,7 +81,7 @@ void Client::setUsername()
     message = "Enter your username !\n   >";
     SendToSelf(message);
     // Users can't have the same username ?
-    _userName = readInput(_clientFd);   
+    _userName = readInput(_clientFd);
 
     message = "\nGreat !\nYou can now enter a nickname, leave a blank if you don't want to !\n   >";
     SendToSelf(message);
@@ -92,4 +92,3 @@ void Client::setUsername()
     message = "Welcome " + _nickName + " \n\n";
     SendToSelf(message);
 }
-

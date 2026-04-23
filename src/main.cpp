@@ -1,5 +1,5 @@
-#include "../inc/Server.hpp"
-#include "../inc/Client.hpp"
+#include "Server.hpp"
+#include "Client.hpp"
 
 // Use fcntl() to make sockets non blocking
 // Care about blocked status in readInput or readMessage
@@ -18,4 +18,3 @@ int main(int argc, char *argv[])
     server.monitor();
     return 0;
 }
-

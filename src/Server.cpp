@@ -1,4 +1,5 @@
-#include "../inc/Server.hpp"
+#include "Server.hpp"
+#include "Utils.hpp"
 
 Server::Server(int port)
 {
@@ -39,7 +40,7 @@ void Server::bindSocket()
 
     if (bind(_serverFd, (struct sockaddr *)&addr, sizeof(addr)) != 0)
         error_msg("Server connexion Failed.");
-    write_msg("Server connexion succesfull !");
+    write_msg((std::string)BOLD + (std::string)GREEN + "Server connexion succesfull !" + (std::string)DEFAULT);
     listen(_serverFd, MAX_CLIENTS);
 }
 
@@ -367,6 +368,6 @@ void Server::monitor()
                 x--;
             }
         }
-        write_msg("Server status");
+        write_msg(std::string(BOLD) + "Server status" + DEFAULT);
     }
 }
