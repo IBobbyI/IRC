@@ -34,11 +34,11 @@ class Server
 		Server(int port);
 		~Server();
 
-		void bindSocket();
-		int acceptClient();
-		void connectClient();
-		void disconnectClient(int x);
-		void monitor();
+		void	bindSocket();
+		int		acceptClient();
+		void	connectClient();
+		void	disconnectClient(int x);
+		void	monitor();
 
 		void	newChannel(std::string name, int fd);
 		void	SendToClient(int fd, std::string &message);

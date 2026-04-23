@@ -10,10 +10,10 @@ class Client
 		Client(int idx, int clientFd);
 		~Client();
 
-		int getIdx();
-		int getFd();
-		std::string getUsername();
-		std::string getNickname();
+		int			getIdx();
+		int			getFd();
+		std::string	getUsername();
+		std::string	getNickname();
 
 		void	setUsername();
 		void	setNickname(std::string name);
@@ -21,10 +21,10 @@ class Client
 		bool	isEmpty(std::string str);
 
 	private:
-		int _clientFd;
-		int _idx;
-		std::string _userName;
-		std::string _nickName;
+		int			_clientFd;
+		int			_idx;
+		std::string	_userName;
+		std::string	_nickName;
 };
 
 #endif

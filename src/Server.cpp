@@ -1,3 +1,7 @@
+#include <fcntl.h>
+#include <cstring>
+#include <cerrno>
+
 #include "Server.hpp"
 #include "Utils.hpp"
 
@@ -6,13 +10,20 @@ Server::Server(int port)
 	_port = port;
 	_idxFd = 1;
 	_serverFd = socket(AF_INET, SOCK_STREAM, 0);
+	if (_serverFd < 0)
+		error_msg("socket() failed");
+
+	int	opt = 1;
+	if (setsockopt(_serverFd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
+		error_msg("setsockopt() failed");
+	if (fcntl(_serverFd, F_SETFL, O_NONBLOCK) == -1)
+		error_msg("fcntl() failed to set non-blocking on server socket");
 
 	struct pollfd	server_fd;
 	server_fd.fd = _serverFd;
 	server_fd.events = POLLIN;
 	server_fd.revents = 0;
 	_fds.push_back(server_fd);
-	// _fds.push_back({this->getFd(), POLLIN, 0});
 }
 
 Server::~Server()
@@ -33,35 +44,41 @@ int	Server::getFd()
 
 void	Server::bindSocket()
 {
-	struct sockaddr_in	addr;
+	struct	sockaddr_in	addr;
+	std::memset(&addr, 0, sizeof(addr));
 	addr.sin_family = AF_INET;
 	addr.sin_port = htons(_port);
 	addr.sin_addr.s_addr = htonl(INADDR_ANY);
 
 	if (bind(_serverFd, (struct sockaddr *)&addr, sizeof(addr)) != 0)
-		error_msg("Server connexion Failed.");
+		error_msg("Server bind Failed.");
 	write_msg((std::string)BOLD + (std::string)GREEN + "Server connexion succesfull !" + (std::string)DEFAULT);
-	listen(_serverFd, MAX_CLIENTS);
+	if (listen(_serverFd, MAX_CLIENTS) != 0)
+		error_msg("listen failed");
 }
 
 int	Server::acceptClient()
 {
 	struct sockaddr_in	clienAddr;
-	unsigned int		clienLen;
+	socklen_t		clienLen = sizeof(clienAddr);
 
 	int clientFd = accept(_serverFd, (struct sockaddr *)&clienAddr, &clienLen);
 	if ( clientFd < 0)
 		error_msg("Failed to accept client.");
 	write_msg("Client accepted !");
-	return clientFd;
+	return (clientFd);
 }
 
 void	Server::disconnectClient(int x)
 {
-	close(_fds[x].fd);
-	_fds[x] = _fds.back();
+	int	fdToClose = _fds[x].fd;
+	close(fdToClose);
+	std::map<int, Client>::iterator it = _clientTab.find(fdToClose);
+	if (it != _clientTab.end())
+		_clientTab.erase(it);
+	if (x != static_cast<int>(_fds.size()) - 1)
+		_fds[x] = _fds.back();
 	_fds.pop_back();
-	_clientTab.erase(_fds[x].fd);
 	write_msg("Client disconnected.");
 	_idxFd--;
 }
@@ -70,18 +87,20 @@ void	Server::connectClient()
 {
 	int	clientFd = this->acceptClient();
 
+	Client n(_idxFd, clientFd);
+	_clientTab[clientFd] = n;
+
+	_clientTab[clientFd].setUsername();
+
+	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1)
+		error_msg("Client Fcntl failed");
+
 	struct pollfd	client_fd;
 	client_fd.fd = clientFd;
 	client_fd.events = POLLIN;
 	client_fd.revents = 0;
 	_fds.push_back(client_fd);
 
-	Client n(_idxFd, clientFd);
-	_clientTab[clientFd] = n;
-
-	// Client cl(_idxFd, clientFd);
-	// _clientTab.push_back(cl);
-	_clientTab[clientFd].setUsername();
 	_idxFd++;
 }
 
@@ -107,7 +126,15 @@ void	Server::newChannel(std::string name, int fd)
 
 void	Server::SendToClient(int fd, std::string &message)
 {
-	send(fd, message.c_str(), message.size(), 0);
+	ssize_t	sent = send(fd, message.c_str(), message.size(), MSG_NOSIGNAL);
+	if (sent == -1)
+	{
+		write_msg("send() failed to client");
+	}
+	else if (static_cast<size_t>(sent) < message.size())
+	{
+		write_msg("Partial send: buffering not implemented");
+	}
 }
 
 void	Server::SendToAll(int senderfd, std::string& message)
@@ -124,14 +151,9 @@ void	Server::SendToAll(int senderfd, std::string& message)
 
 void	Server::SendToChannel(std::string& name, std::string& message, int senderfd)
 {
-	std::map<std::string, channel>::iterator it = channel_list.begin();
-	bool	stop = false;
-	while(it != channel_list.end() && stop == false)
-	{
-		if (it->first == name)
-			stop = true;
-		it++;
-	}
+	std::map<std::string, channel>::iterator it = channel_list.find(name);
+	if (it == channel_list.end())
+		return;
 
 	std::set<int>::iterator itc = it->second.members.begin();
 	std::string sender_name = _clientTab[senderfd].getNickname();
@@ -139,7 +161,8 @@ void	Server::SendToChannel(std::string& name, std::string& message, int senderfd
 	while(itc != it->second.members.end())
 	{
 		if (*itc != senderfd)
-			SendToClient(*itc, message);
+			SendToClient(*itc, ajusted_message);
+		++itc;
 	}
 }
 
@@ -188,132 +211,119 @@ void	Server::SendListClient(int fd)
 	}
 }
 
-// REPLACE IF/ELSE IF BY SWITCH: CASE WITH FUNCTION FOR EVERY COMMAND
 bool	Server::checkCommands(std::string input, int fd)
 {
-	// std::map<int, Client>::iterator it = _clientTab.find(fd);
 	std::string	channel_name;
 	std::string	message;
-	if (input.substr(0, 5) == "JOIN ")
+
+	size_t pos = input.find(' ');
+	std::string cmd = (pos == std::string::npos) ? input : input.substr(0, pos);
+
+	enum	Command { CMD_JOIN, CMD_MSG, CMD_NICK, CMD_LIST, CMD_UNKNOWN };
+	Command	c = CMD_UNKNOWN;
+	if (cmd == "JOIN")
+		c = CMD_JOIN;
+	else if (cmd == "MSG")
+		c = CMD_MSG;
+	else if (cmd == "NICK")
+		c = CMD_NICK;
+	else if (cmd == "LIST")
+		c = CMD_LIST;
+
+	switch (c)
 	{
-		channel_name = input.substr(5);
-		if (channel_list.find(channel_name) != channel_list.end())
-		{
-			if (channel_list[channel_name].inv_only == true)
+		case CMD_JOIN:
+			channel_name = (pos == std::string::npos) ? "" : input.substr(pos + 1);
+			if (channel_name.empty())
 			{
-				if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
+				message = "Usage: JOIN <channel>\r\n";
+				SendToClient(fd, message);
+				break;
+			}
+			if (channel_list.find(channel_name) != channel_list.end())
+			{
+				if (channel_list[channel_name].inv_only == true)
+				{
+					if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
+						channel_list[channel_name].members.insert(fd);
+					else
+					{
+						std::string message = channel_name + " :Cannot join channel.\r\n";
+						SendToClient(fd, message);
+					}
+				}
+				else
 					channel_list[channel_name].members.insert(fd);
+			}
+			else
+			{
+				newChannel(channel_name, fd);
+			}
+			break;
+		case CMD_MSG:
+		{
+			if (pos == std::string::npos)
+			{
+				message = "Usage: MSG <target> <message>\r\n";
+				SendToClient(fd, message);
+				break;
+			}
+			size_t end_name = input.find(' ', pos + 1);
+			if (end_name == std::string::npos)
+			{
+				message = "Enter a message after the channel name\r\n";
+				SendToClient(fd, message);
+			}
+			else
+			{
+				channel_name = input.substr(pos + 1, end_name - (pos + 1));
+				write_msg(channel_name);
+				int userFd = isClient(channel_name);
+				if (userFd != -1)
+				{
+					std::string sender_name = _clientTab[fd].getNickname();
+					message = sender_name + " send to you: " + input.substr(end_name + 1);
+					SendToClient(userFd, message);
+				}
 				else
 				{
-					std::string message = channel_name + " :Cannot join channel.\r\n";
-					SendToClient(fd, message);
+					if (channel_list.find(channel_name) != channel_list.end())
+					{
+						message = input.substr(end_name + 1);
+						SendToChannel(channel_name, message, fd);
+					}
 				}
 			}
-			else
-				channel_list[channel_name].members.insert(fd);
+			break;
 		}
-		else
+		case CMD_NICK:
 		{
-			newChannel(channel_name, fd);
-		}
-	}
-	else if (input.substr(0, 4) == "MSG ")
-	{
-		size_t end_name = input.find(' ', 4);
-		if (end_name == std::string::npos)
-		{
-			message = "Enter a message after the channel name\r\n";
-			SendToClient(fd, message);
-		}
-		else
-		{
-			channel_name = input.substr(4, (end_name - 4));
-			write_msg(channel_name);
-			if (isClient(channel_name) != -1)
+			std::string new_name = (pos == std::string::npos) ? "" : input.substr(pos + 1);
+			if (new_name.find(' ') != std::string::npos)
 			{
-				int fdToSend = isClient(channel_name);
-				std::string sender_name = _clientTab[fd].getNickname();
-				message = sender_name + " send to you: " + input.substr(end_name);
-				SendToClient(fdToSend, message);
+				message = "No space in nickname please.\r\n";
+				SendToClient(fd, message);
 			}
 			else
-			{
-				if (channel_list.find(channel_name) != channel_list.end())
-				{
-					message = input.substr(end_name);
-					SendToChannel(channel_name, message, fd);
-				}
-			}
+				changeNickname(fd, new_name);
+			break;
 		}
-		// search if the next word is a channel or a client
-			// If not send an error
-			// If yes send the message to all of the members fd (or clientfd)
-				// If there is more than on with the same nickname:
-					// print the list of the username of the client with the same nick
-					// ask the sender to choose between [1, n] to pick the correct usename he wants to send the msg
-	}
-	else if (input.substr(0, 5) == "NICK ")
-	{
-		std::string new_name = input.substr(5);
-		if (new_name.find(' ') != std::string::npos)
+		case CMD_LIST:
 		{
-			message = "No space in nickname please.\r\n";
-			SendToClient(fd, message);
-		}
-		else
-			changeNickname(fd, new_name);
-	}
-	else if (input.substr(0, 5) == "LIST ")
-	{
-		std::string arg = input.substr(5);
-		message = "Usage: LIST [channel, client]\r\n";
+			std::string arg = (pos == std::string::npos) ? "" : input.substr(pos + 1);
+			message = "Usage: LIST [channel, client]\r\n";
 
-		if (arg == "channel")
-			SendListChannel(fd);
-		else if (arg == "client")
-			SendListClient(fd);
-		else
-			SendToClient(fd, message);
+			if (arg == "channel")
+				SendListChannel(fd);
+			else if (arg == "client")
+				SendListClient(fd);
+			else
+				SendToClient(fd, message);
+			break;
+		}
+		default:
+			return (true);
 	}
-	// else if (input.substr(0, 5) = "KICK ")  // OPERATOR COMMANDS -> "[COMMAND] channel_name [command_arguiment]"
-	// {
-	//     // Check if the channel exists
-	//     // Check if fd is Operator
-	//         // Check if the specified user is in the channel
-	//             // Use erase(user->fd) on the channel
-	// }
-	// else if (input.substr(0, 7) = "INVITE ")
-	// {
-	//     // Check if fd is Operator
-	//     // Check if invite list mode
-	//         // If yes: add the corresponding use to the invite list
-	//     // send a msg to the user that he has been invited to a channel
-	// }
-	// else if (input.substr(0, 6) = "TOPIC ")
-	// {
-	//     // Check if fd is Operator
-	//     // Check if command argument
-	//         // If yes:
-	//             // Check Topic mode
-	//                 // If no restriction: change the Topic string
-	//         // If no: send the topic to the client
-	// }
-	// else if (input.substr(0, 5) = "MODE ")
-	// {
-	//     // Check if fd is Operator
-	//     // Check if command argument if [i, t, k, o, l]
-	//         // Change the corresponding boolean
-	//         // If changing to true ->
-	//             // If k: check if key is "" if yes, ask to create a key
-	//             // If l: check if user_limit is 0 if yes, ask a int to create a user_limit (can't be lower than the n of members)
-	// }
-	// else if (input.substr(0, 4) = "QUIT")
-	// {
-	//     // Properly close socket and disconnect client
-	//         // call disconnectClient() and remove him from client_tab
-	// }
-	else
-		return (true);
 	return (false);
 }
 
@@ -329,8 +339,29 @@ std::string	Server::readMessage(int fd)
 		if (checkCommands(input, fd))
 		{
 			std::map<int, Client>::iterator it = _clientTab.find(fd);
-			std::string message = it->second.getNickname() + ": " + input;
-			SendToAll(fd, message);
+			if (it != _clientTab.end())
+			{
+				std::string message = it->second.getNickname() + ": " + input;
+				SendToAll(fd, message);
+			}
+		}
+	}
+	else if (n == 0)
+	{
+		// peer closed connection
+		input.clear();
+	}
+	else
+	{
+		if (errno == EAGAIN || errno == EWOULDBLOCK)
+		{
+			// no data available right now
+			input.clear();
+		}
+		else
+		{
+			write_msg("recv error");
+			input.clear();
 		}
 	}
 	return (input);
@@ -343,15 +374,21 @@ void	Server::monitor()
 {
 	while(1)
 	{
-		poll(_fds.data(), _idxFd, 1000);
-		if (_idxFd >= MAX_CLIENTS)
+		int ret = poll(_fds.data(), static_cast<nfds_t>(_fds.size()), 1000);
+		if (ret == -1)
+		{
+			if (errno == EINTR)
+				continue;
+			error_msg("poll failed");
+		}
+		if (_clientTab.size() >= MAX_CLIENTS)
 			write_msg("Too many client connected!");
-		if(_fds[0].revents & POLLIN && _idxFd < MAX_CLIENTS)
+		if (!_fds.empty() && (_fds[0].revents & POLLIN) && _clientTab.size() < MAX_CLIENTS)
 		{
 			write_msg("New connection to server !");
 			this->connectClient();
 		}
-		for (int x = 1; x < _idxFd; x++)
+		for (int x = 1; x < static_cast<int>(_fds.size()); x++)
 		{
 			if(_fds[x].revents & POLLIN)
 			{
@@ -359,9 +396,11 @@ void	Server::monitor()
 				// Replace readInput by readMessage
 				if (input.empty()){
 					this->disconnectClient(x);
-					x--;}
+					x--;
+					continue;
+				}
 			}
-			if(_fds[x].revents & POLLHUP)
+			if(_fds[x].revents & (POLLHUP | POLLERR))
 			{
 				this->disconnectClient(x);
 				x--;
