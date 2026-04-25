@@ -155,6 +155,32 @@ int    Server::isClient(std::string& name)
     return (-1);
 }
 
+bool Server::isOperator(std::string &channel_name, int fd)
+{
+    std::set<int>::iterator it = channel_list[channel_name]->operators.begin();
+
+    while (it != channel_list[channel_name]->operators.end())
+    {
+        if (*it == fd)
+            return (true);
+        it++;
+    }
+    return (false);
+}
+
+bool    Server::isMember(std::string &channel_name, int fd)
+{
+    std::set<int>::iterator it = channel_list[channel_name]->members.begin();
+
+    while (it != channel_list[channel_name]->members.end())
+    {
+        if (*it == fd)
+            return (true);
+        it++;
+    }
+    return (false);
+}
+
 void    Server::changeNickname(int fd, std::string name)
 {
     _clientTab[fd].setNickname(name);
@@ -194,126 +220,169 @@ bool    Server::checkCommands(std::string input, int fd)
     // std::map<int, Client>::iterator it = _clientTab.find(fd);
     std::string channel_name;
     std::string message;
-    if (input.substr(0, 5) == "JOIN ")
+    if (input[0] == '/')
     {
-        channel_name = input.substr(5);
-        if (channel_list.find(channel_name) != channel_list.end())
+        if (input.substr(1, 5) == "JOIN ")
         {
-            if (channel_list[channel_name].inv_only == true)
+            channel_name = input.substr(5);
+            if (channel_list.find(channel_name) != channel_list.end())
             {
-                if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
-                    channel_list[channel_name].members.insert(fd);
-                else
+                if (channel_list[channel_name].inv_only == true)
                 {
-                    std::string message = channel_name + " :Cannot join channel.\r\n";
-                    SendToClient(fd, message);
+                    if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
+                        channel_list[channel_name].members.insert(fd);
+                    else
+                    {
+                        std::string message = channel_name + " :Cannot join channel.\r\n";
+                        SendToClient(fd, message);
+                    }
                 }
-            }
-            else
-                channel_list[channel_name].members.insert(fd);
-        }
-        else
-        {
-            newChannel(channel_name, fd);
-        }
-    }
-    else if (input.substr(0, 4) == "MSG ")
-    {
-        size_t end_name = input.find(' ', 4);
-        if (end_name == std::string::npos)
-        {
-            message = "Enter a message after the channel name\r\n";
-            SendToClient(fd, message);
-        }
-        else
-        {
-            channel_name = input.substr(4, (end_name - 4));
-            write_msg(channel_name);
-            if (isClient(channel_name) != -1)
-            {
-                int fdToSend = isClient(channel_name);
-                std::string sender_name = _clientTab[fd].getNickname();
-                message = sender_name + " send to you: " + input.substr(end_name);
-                SendToClient(fdToSend, message);
+                else
+                    channel_list[channel_name].members.insert(fd);
             }
             else
             {
-                if (channel_list.find(channel_name) != channel_list.end())
+                newChannel(channel_name, fd);
+            }
+        }
+        else if (input.substr(1, 4) == "MSG ")
+        {
+            size_t end_name = input.find(' ', 4);
+            if (end_name == std::string::npos)
+            {
+                message = "Enter a message after the channel name\r\n";
+                SendToClient(fd, message);
+            }
+            else
+            {
+                channel_name = input.substr(4, (end_name - 4));
+                if (isClient(channel_name) != -1)
+                {
+                    int fdToSend = isClient(channel_name);
+                    std::string sender_name = _clientTab[fd].getNickname();
+                    message = sender_name + " send to you: " + input.substr(end_name);
+                    SendToClient(fdToSend, message);
+                }
+                else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
                 {
                     message = input.substr(end_name);
                     SendToChannel(channel_name, message, fd);
                 }
+                else
+                {
+                    message = "Usage: /MSG [client_name or channel_name] [message_to_send]\r\n";
+                    SendToClient(fd, message);
+                }
+            }
+            // search if the next word is a channel or a client
+                // If not send an error
+                // If yes send the message to all of the members fd (or clientfd)
+                    // If there is more than on with the same nickname:
+                        // print the list of the username of the client with the same nick
+                        // ask the sender to choose between [1, n] to pick the correct usename he wants to send the msg
+        }
+        else if (input.substr(1, 5) == "NICK ")
+        {
+            std::string new_name = input.substr(5);
+            if (new_name.find(' ') != std::string::npos)
+            {
+                message = "No space in nickname please.\r\n";
+                SendToClient(fd, message);
+            }
+            else
+                changeNickname(fd, new_name);
+        }
+        else if (input.substr(1, 5) == "LIST ")
+        {
+            std::string arg = input.substr(5);
+            message = "Usage: LIST [channel, client]\r\n";
+
+            if (arg == "channel")
+                SendListChannel(fd);
+            else if (arg == "client")
+                SendListClient(fd);
+            else
+                SendToClient(fd, message);
+        }
+        else if (input.substr(1, 5) = "KICK ")  // OPERATOR COMMANDS -> "[COMMAND] channel_name [command_arguiment]"
+        {
+            // Check if fd is Operator
+                // Check if the specified user is in the channel
+                    // Use erase(user->fd) on the channel
+            // Check if the channel exists
+            size_t end_channel_name = input.find(' ', 5);
+            if (end_name == std::string::npos)
+            {
+                message = "Usage: /KICK [channel_name] [client_to_kick]\r\n";
+                SendToClient(fd, message);
+            }
+            else
+            {
+                channel_name = input.substr(5, (end_name - 5));
+                std::string client_name = input.substr(end_name);
+                if (channel_list.find(channel_name) != channel_list.end())
+                {
+                    if (isOperator(channel_name, fd))
+                    {
+                        int fdToKick = isClient(client_name);
+                        if (fdToKick != -1 && isMember(channel_name, fdToKick))
+                        {
+                            channel_list[channel_name].members.erase(fdToKick);
+                            message = "You have been kicked from " + channel_name " \r\n";
+                            SendToClient(fdToKick, message);
+                        }
+                        else
+                        {
+                            message = "Wrong Client name\r\n";
+                            SendToClient(fd, message);
+                        }
+                    }
+                    else
+                    {
+                        message = "You have to be an operator to use the KICK command\r\n";
+                        SendToClient(fd, message);
+                    }
+                }
+                else
+                {
+                    message = "Channel not find\r\n";
+                    SendToClient(fd, message);
+                }
             }
         }
-        // search if the next word is a channel or a client
-            // If not send an error
-            // If yes send the message to all of the members fd (or clientfd)
-                // If there is more than on with the same nickname:
-                    // print the list of the username of the client with the same nick
-                    // ask the sender to choose between [1, n] to pick the correct usename he wants to send the msg
-    }
-    else if (input.substr(0, 5) == "NICK ")
-    {
-        std::string new_name = input.substr(5);
-        if (new_name.find(' ') != std::string::npos)
-        {
-            message = "No space in nickname please.\r\n";
-            SendToClient(fd, message);
-        }
+        // else if (input.substr(1, 7) = "INVITE ")
+        // {
+        //     // Check if fd is Operator
+        //     // Check if invite list mode
+        //         // If yes: add the corresponding use to the invite list
+        //     // send a msg to the user that he has been invited to a channel
+        // }
+        // else if (input.substr(1, 6) = "TOPIC ")
+        // {
+        //     // Check if fd is Operator
+        //     // Check if command argument
+        //         // If yes:
+        //             // Check Topic mode
+        //                 // If no restriction: change the Topic string
+        //         // If no: send the topic to the client
+        // }
+        // else if (input.substr(1, 5) = "MODE ")
+        // {
+        //     // Check if fd is Operator
+        //     // Check if command argument if [i, t, k, o, l]
+        //         // Change the corresponding boolean
+        //         // If changing to true ->
+        //             // If k: check if key is "" if yes, ask to create a key
+        //             // If l: check if user_limit is 0 if yes, ask a int to create a user_limit (can't be lower than the n of members)
+        // }
+        // else if (input.substr(1, 4) = "QUIT")
+        // {
+        //     // Properly close socket and disconnect client
+        //         // call disconnectClient() and remove him from client_tab
+        // }
         else
-            changeNickname(fd, new_name);
+            return (true);
     }
-    else if (input.substr(0, 5) == "LIST ")
-    {
-        std::string arg = input.substr(5);
-        message = "Usage: LIST [channel, client]\r\n";
-
-        if (arg == "channel")
-            SendListChannel(fd);
-        else if (arg == "client")
-            SendListClient(fd);
-        else
-            SendToClient(fd, message);
-    }
-    // else if (input.substr(0, 5) = "KICK ")  // OPERATOR COMMANDS -> "[COMMAND] channel_name [command_arguiment]"
-    // {
-    //     // Check if the channel exists
-    //     // Check if fd is Operator
-    //         // Check if the specified user is in the channel
-    //             // Use erase(user->fd) on the channel
-    // }
-    // else if (input.substr(0, 7) = "INVITE ")
-    // {
-    //     // Check if fd is Operator
-    //     // Check if invite list mode
-    //         // If yes: add the corresponding use to the invite list
-    //     // send a msg to the user that he has been invited to a channel
-    // }
-    // else if (input.substr(0, 6) = "TOPIC ")
-    // {
-    //     // Check if fd is Operator
-    //     // Check if command argument
-    //         // If yes:
-    //             // Check Topic mode
-    //                 // If no restriction: change the Topic string
-    //         // If no: send the topic to the client
-    // }
-    // else if (input.substr(0, 5) = "MODE ")
-    // {
-    //     // Check if fd is Operator
-    //     // Check if command argument if [i, t, k, o, l]
-    //         // Change the corresponding boolean
-    //         // If changing to true ->
-    //             // If k: check if key is "" if yes, ask to create a key
-    //             // If l: check if user_limit is 0 if yes, ask a int to create a user_limit (can't be lower than the n of members)
-    // }
-    // else if (input.substr(0, 4) = "QUIT")
-    // {
-    //     // Properly close socket and disconnect client
-    //         // call disconnectClient() and remove him from client_tab
-    // }
-    else
-        return (true);
     return (false);
 }
 

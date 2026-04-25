@@ -43,7 +43,7 @@ public:
     void    SendToClient(int fd, std::string &message);
     void    SendToAll(int senderfd, std::string& message);
     void    SendToChannel(std::string& name, std::string& message, int senderfd);
-    int    isClient(std::string& name);
+    int     isClient(std::string& name);
     void    changeNickname(int fd, std::string name);
     bool    checkCommands(std::string input, int fd);
     std::string readMessage(int fd);
