@@ -214,35 +214,35 @@ bool    Server::checkCommands(std::string input, int fd)
             command = input.substr(1, (end_command_name - 1))
         switch (command)
         {
-        case "JOIN":
-            command_join();
-            break;
-        case "MSG":
-            command_msg();
-            break;
-        case "NICK":
-            command_nick();
-            break;
-        case "LIST":
-            command_list();
-            break;
-        case "KICK":
-            command_kick();
-            break;
-        case "INVITE":
-            command_invite();
-            break;
-        case "TOPIC":
-            command_topic();
-            break;
-        case "MODE":
-            command_mode();
-            break;
-        case "QUIT":
-            command_quit();
-            break;
-        default:
-            command_notFound();
+            case "JOIN":
+                command_join();
+                break;
+            case "MSG":
+                command_msg();
+                break;
+            case "NICK":
+                command_nick();
+                break;
+            case "LIST":
+                command_list();
+                break;
+            case "KICK":
+                command_kick();
+                break;
+            case "INVITE":
+                command_invite();
+                break;
+            case "TOPIC":
+                command_topic();
+                break;
+            case "MODE":
+                command_mode();
+                break;
+            case "QUIT":
+                command_quit();
+                break;
+            default:
+                command_notFound();
         }
     }
     else
