@@ -219,6 +219,7 @@ bool    Server::checkCommands(std::string input, int fd)
 {
     // std::map<int, Client>::iterator it = _clientTab.find(fd);
     std::string channel_name;
+    std::string client_name;
     std::string message;
     if (input[0] == '/')
     {
@@ -318,8 +319,8 @@ bool    Server::checkCommands(std::string input, int fd)
             }
             else
             {
-                channel_name = input.substr(5, (end_name - 5));
-                std::string client_name = input.substr(end_name);
+                channel_name = input.substr(5, (end_channel_name - 5));
+                client_name = input.substr(end_channel_name);
                 if (channel_list.find(channel_name) != channel_list.end())
                 {
                     if (isOperator(channel_name, fd))
@@ -350,13 +351,53 @@ bool    Server::checkCommands(std::string input, int fd)
                 }
             }
         }
-        // else if (input.substr(1, 7) = "INVITE ")
-        // {
-        //     // Check if fd is Operator
-        //     // Check if invite list mode
-        //         // If yes: add the corresponding use to the invite list
-        //     // send a msg to the user that he has been invited to a channel
-        // }
+        else if (input.substr(1, 7) = "INVITE ")
+        {
+            // Check if fd is Operator
+            // Check is client is already a member
+            // Check if invite list mode 
+                // If yes: add the corresponding use to the invite list
+            // send a msg to the user that he has been invited to a channel
+            size_t end_client_name = input.find(' ', 7);
+            if (end_name == std::string::npos)
+            {
+                message = "Usage: /INVITE [client_name] [channel_name]\r\n";
+                SendToClient(fd, message);
+            }
+            else
+            {
+                channel_name = input.substr(end_client_name);
+                client_name = input.substr(7, (end_client_name - 7));
+                if (channel_list.find(channel_name) != channel_list.end())
+                {
+                    if (isOperator(channel_name, fd) && channel_list[channel_name].inv_only == true)
+                    {
+                        int fdToAdd = isClient(client_name);
+                        if (fdToAdd != -1 && !isMember(channel_name, fdToAdd))
+                        {
+                            channel_list[channel_name].invite_list.insert(fdToAdd);
+                            message = "You have beed invited to " + channel_name + ".\r\n";
+                            SendToClient(fdToAdd, message);
+                        }
+                        else
+                        {
+                            message = "Wrong Client name\r\n";
+                            SendToClient(fd, message);
+                        }
+                    }
+                    else
+                    {
+                        message = "You have to be an operator to use the INVITE command\r\n";
+                        SendToClient(fd, message);
+                    }
+                }
+                else
+                {
+                    message = "Channel not find\r\n";
+                    SendToClient(fd, message);
+                }
+            }
+        }
         // else if (input.substr(1, 6) = "TOPIC ")
         // {
         //     // Check if fd is Operator
@@ -381,8 +422,14 @@ bool    Server::checkCommands(std::string input, int fd)
         //         // call disconnectClient() and remove him from client_tab
         // }
         else
-            return (true);
+        {
+            message = "Command not found.\r\n";
+            SendToClient(fd, message);
+            return (false);
+        }
     }
+    else
+        return (true);
     return (false);
 }
 
