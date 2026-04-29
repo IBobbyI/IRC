@@ -15,9 +15,7 @@ Server::~Server()
     for(size_t x=0; x<_clientTab.size(); x++)
         delete(_clientTab[x]);
     for (std::map<std::string, Channel*>::iterator it = _channels.begin(); it != _channels.end(); ++it)
-    {
-        delete it->second;
-    }   
+        delete it->second; 
     _channels.clear();
 }
 
@@ -98,6 +96,7 @@ void Server::disconnectClient(int x)
     _clientTab.erase(_clientTab.begin() + x - 1);
     write_msg("Client disconnected.");
     _idxFd--;
+    _idxClient--;
 }
 
 // Accept a new client connection, add its fd for polling,
@@ -108,6 +107,7 @@ void Server::connectClient()
     addFds(clientFd);
     addClient(_idxClient, clientFd);
     getClient(_idxClient - 1)->askUsername();
+
 }
 
 // Read incoming data from the client associated with the given poll index,
@@ -147,7 +147,7 @@ void Server::monitor()
             if(_fds[x].revents & POLLIN)
             {
                 std::string input = this->getInput(x);
-                executeCommand(input);
+                executeCommand(input, x);
                 // if (input == ""){
                 //     this->disconnectClient(x);
                 //     x--;}
@@ -163,7 +163,7 @@ void Server::monitor()
     
 }
 
-void Server::executeCommand(std::string input)
+void Server::executeCommand(std::string input, int x)
 {
     if(input.find("/") == std::string::npos)
     {
@@ -183,15 +183,36 @@ void Server::executeCommand(std::string input)
         return;
         }
         write_msg("You want to join :"+line);
+        addChannel(line,x);
+    }
+    else if(input.find(cmds[1]) != std::string::npos)
+    {
+        std::string line = input.substr(cmds[0].size());
+        if(!line.empty())
+        {
+        write_msg("no args needed for /LIST!");
+        return;
+        }
+        write_msg("List channels:\n");
+        for (std::map<std::string, Channel*>::const_iterator it = _channels.begin();
+            it != _channels.end();
+            ++it)
+            {
+                std::cout << it->first << std::endl;
+            }
     }
     else
         write_msg("it's another cmds");
 
 }
 
-void Server::addChannel(std::string channel)
+void Server::addChannel(std::string channel, int x)
 {
     Channel* chan = new Channel(channel);
     if (!_channels.insert(std::make_pair(channel, chan)).second)
         delete chan;
+    else
+        getClient(x-1)->setOperator(true);
+    chan->addMembers(getClient(x-1));
 }
+

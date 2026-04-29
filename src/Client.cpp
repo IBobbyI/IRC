@@ -9,6 +9,9 @@ Client::Client(int idx, int clientFd): _clientFd(clientFd), _idx(idx)
 Client::~Client()
 {
 
+    // for (std::map<std::string, Channel*>::iterator it = _channels.begin(); it != _channels.end(); ++it)
+    //     delete it->second; 
+    // _channels.clear();
 }
 
 Client& Client::operator=(const Client& old)
@@ -70,10 +73,21 @@ void Client::setNickname(std::string nickname)
     _nickName= nickname;
 }
 
-void Client::setChannel(std::string channel)
+void Client::addChannel(std::string channel)
 {
-    _channel = channel;
+    _channels.push_back(channel);
 }
+
+// void Server::addChannel(std::string channel)
+// {
+//     Channel* chan = new Channel(channel);
+//     if (!_channels.insert(std::make_pair(channel, chan)).second)
+//     {
+//         delete chan;
+//         writeOnClient("You are already part of <"+channel+">");
+//     }
+//     writeOnClient("You joined <"+channel+">");
+// }
 
 void Client::setOperator(bool op)
 {
@@ -137,11 +151,13 @@ std::string Client::readInput()
 
 void Client::joinChannel(std::string channel)
 {
-    _channel = channel;
+    // _channels = channel;
+    (void)channel;
 }
 
 void Client::leaveChannel(std::string channel)
 {
-    if(channel == _channel)
-        _channel = "";
+    (void)channel;
+    // if(channel == _channels)
+    //     writeOnClient("Leaving "+channel);
 }

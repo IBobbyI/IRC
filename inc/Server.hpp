@@ -15,19 +15,19 @@ public:
 
     int getPort();
     int getFd();
-    void bindSocket();
     Client* getClient(int i);
+    void bindSocket();
+
     void addFds(int fd);
     void addClient(int x, int fd);
-
     int acceptClient();
     void connectClient();
     void disconnectClient(int x);
     void monitor();
     std::string getInput(int x);
 
-    void executeCommand(std::string input);
-    void addChannel(std::string channel);
+    void executeCommand(std::string input, int x);
+    void addChannel(std::string channel, int x);
 
 private:
     int _port; 

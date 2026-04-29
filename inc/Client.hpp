@@ -24,7 +24,7 @@ public:
 
     void setState(int state);
     void setNickname(std::string nickname);
-    void setChannel(std::string channel);
+    void addChannel(std::string channel);
     void setOperator(bool op);
 
     void writeOnClient(std::string msg);
@@ -43,7 +43,7 @@ private:
     int _state;
     std::string _userName;
     std::string _nickName;
-    std::string _channel;
+    std::vector<std::string> _channels;
     std::string _msg;
     bool _operator;
 };
