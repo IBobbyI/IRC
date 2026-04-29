@@ -27,6 +27,7 @@ public:
     std::string getInput(int x);
 
     void executeCommand(std::string input, int x);
+    // void sendMessage();
     void addChannel(std::string channel, int x);
 
 private:

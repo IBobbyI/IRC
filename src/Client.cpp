@@ -78,17 +78,6 @@ void Client::addChannel(std::string channel)
     _channels.push_back(channel);
 }
 
-// void Server::addChannel(std::string channel)
-// {
-//     Channel* chan = new Channel(channel);
-//     if (!_channels.insert(std::make_pair(channel, chan)).second)
-//     {
-//         delete chan;
-//         writeOnClient("You are already part of <"+channel+">");
-//     }
-//     writeOnClient("You joined <"+channel+">");
-// }
-
 void Client::setOperator(bool op)
 {
     _operator = op;
@@ -126,6 +115,7 @@ std::string Client::getLine()
     return (line);
 }
 
+//send input to server
 std::string Client::readInput()
 {
     char buffer[BUFFER_SIZE];
@@ -144,8 +134,8 @@ std::string Client::readInput()
     }
     _msg.append(buffer, n);
     std::string line = getLine();
-    if(!line.empty() && _state != WAITING_INPUT)
-        std::cout << _userName <<": " << line << std::endl;
+    if(!line.empty() && _state != WAITING_INPUT && _channels.empty())
+        std::cout <<"[Server] " << _userName <<": " << line << std::endl;
     return(line);
 }
 

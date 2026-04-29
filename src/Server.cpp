@@ -163,6 +163,34 @@ void Server::monitor()
     
 }
 
+
+// void Server::parsseInput(std::string input)
+// {
+
+// }
+
+// void    Server::SendToChannel(std::string& name, std::string& message, int senderfd)
+// {
+//     std::map<std::string, channel>::iterator it = channel_list.begin();
+//     bool stop = false;
+//     while(it != channel_list.end() && stop == false)
+//     {
+//         if (it->first == name)
+//             stop = true;
+//         it++;
+//     }
+
+//     std::set<int>::iterator itc = it->second.members.begin();
+//     std::string sender_name = _clientTab[senderfd].getNickname();
+//     std::string ajusted_message = name + ": " + sender_name + ": " + message;
+//     while(itc != it->second.members.end())
+//     {
+//         if (*itc != senderfd)
+//             SendToClient(*itc, message);
+//     }
+// }
+
+
 void Server::executeCommand(std::string input, int x)
 {
     if(input.find("/") == std::string::npos)
