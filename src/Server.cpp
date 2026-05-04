@@ -78,9 +78,9 @@ void	Server::disconnectClient(int x)
 	if (it != _clientTab.end())
 		nick = it->second.getNickname();
 
-	std::string announce = "[SERVER] " + nick + " has disconnected\r\n";
+	std::string announce = nick + " has disconnected";
 	// announce to others (exclude the disconnecting fd)
-	SendColoredToAll(fdToClose, YELLOW, announce);
+	SendFormattedToAll(fdToClose, MT_LEAVE, nick, "", announce, YELLOW);
 
 	close(fdToClose);
 	if (it != _clientTab.end())
@@ -102,8 +102,8 @@ void	Server::connectClient()
 	_clientTab[clientFd].setUsername();
 
 	// announce new connection to all other clients
-	std::string announce = "[SERVER] " + _clientTab[clientFd].getNickname() + " has connected\r\n";
-	SendColoredToAll(clientFd, CYAN, announce);
+	std::string announce = _clientTab[clientFd].getNickname() + " has connected";
+	SendFormattedToAll(clientFd, MT_JOIN, _clientTab[clientFd].getNickname(), "", announce, CYAN);
 
 	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1)
 		error_msg("Client Fcntl failed");
@@ -178,8 +178,12 @@ void	Server::SendToClient(int fd, const std::string &message)
 
 void	Server::SendToAll(int senderfd, const std::string& message)
 {
-	// route through the colored/formatted sender so timestamps are applied
-	SendColoredToAll(senderfd, "", message);
+	// route through structured formatter with sender info
+	std::string sender_name = "";
+	std::map<int, Client>::iterator it = _clientTab.find(senderfd);
+	if (it != _clientTab.end())
+		sender_name = it->second.getNickname();
+	SendFormattedToAll(senderfd, MT_GENERIC, sender_name, "", message, "");
 }
 
 void	Server::SendToChannel(const std::string& name, const std::string& message, int senderfd)
@@ -188,15 +192,8 @@ void	Server::SendToChannel(const std::string& name, const std::string& message, 
 	if (it == channel_list.end())
 		return;
 
-	std::set<int>::iterator itc = it->second.members.begin();
-	std::string sender_name = _clientTab[senderfd].getNickname();
-	std::string ajusted_message = name + ": " + sender_name + ": " + message;
-	while(itc != it->second.members.end())
-	{
-		if (*itc != senderfd)
-			SendColoredToClient(*itc, "", ajusted_message);
-		++itc;
-	}
+	// Use structured channel formatter
+	SendFormattedToChannel(name, MT_CHANNEL, senderfd, message, "");
 }
 
 void	Server::SendColoredToChannel(const std::string& name, const std::string &color, const std::string &message, int senderfd)
@@ -234,6 +231,45 @@ void	Server::SendColoredToClient(int fd, const std::string &color, const std::st
 	SendToClient(fd, msg);
 }
 
+void	Server::SendFormattedToClient(int fd, MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color)
+{
+	std::map<int, Client>::iterator it = _clientTab.find(fd);
+	if (it == _clientTab.end())
+		return;
+	bool ansi = it->second.wantsAnsi();
+	std::string msg = formatStructuredMessage(type, sender, target, text, color, ansi);
+	SendToClient(fd, msg);
+}
+
+void	Server::SendFormattedToAll(int excludeFd, MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color)
+{
+	std::map<int, Client>::iterator it = _clientTab.begin();
+	while (it != _clientTab.end())
+	{
+		if (it->first != excludeFd)
+			SendFormattedToClient(it->first, type, sender, target, text, color);
+		++it;
+	}
+}
+
+void	Server::SendFormattedToChannel(const std::string &name, MessageType type, int senderfd, const std::string &text, const std::string &color)
+{
+	std::map<std::string, channel>::iterator it = channel_list.find(name);
+	if (it == channel_list.end())
+		return;
+	std::set<int>::iterator itc = it->second.members.begin();
+	std::string sender_name = "";
+	std::map<int, Client>::iterator cit = _clientTab.find(senderfd);
+	if (cit != _clientTab.end())
+		sender_name = cit->second.getNickname();
+	while (itc != it->second.members.end())
+	{
+		if (*itc != senderfd)
+			SendFormattedToClient(*itc, type, sender_name, name, text, color);
+		++itc;
+	}
+}
+
 int	Server::isClient(std::string& name)
 {
 	std::map<int, Client>::iterator it = _clientTab.begin();
@@ -255,12 +291,12 @@ void	Server::SendListChannel(int fd)
 {
 	std::string	message = "Channel list: -------------\r\n";
 	std::map<std::string, channel>::iterator it = channel_list.begin();
-	SendColoredToClient(fd, "", message);
+	SendFormattedToClient(fd, MT_INFO, "", "", "Channel list: -------------", "");
 
 	while(it != channel_list.end())
 	{
-		message = "- " + it->first + " \r\n";
-		SendColoredToClient(fd, "", message);
+		message = "- " + it->first;
+		SendFormattedToClient(fd, MT_INFO, "", "", message, "");
 		it++;
 	}
 }
@@ -269,12 +305,12 @@ void	Server::SendListClient(int fd)
 {
 	std::string	message = "Client list: -------------\r\n";
 	std::map<int, Client>::iterator it = _clientTab.begin();
-	SendColoredToClient(fd, "", message);
+	SendFormattedToClient(fd, MT_INFO, "", "", "Client list: -------------", "");
 
 	while(it != _clientTab.end())
 	{
-		message = "- " + it->second.getNickname() + " \r\n";
-		SendColoredToClient(fd, "", message);
+		message = "- " + it->second.getNickname();
+		SendFormattedToClient(fd, MT_INFO, "", "", message, "");
 		it++;
 	}
 }
@@ -306,8 +342,8 @@ bool	Server::checkCommands(std::string input, int fd)
 			channel_name = (pos == std::string::npos) ? "" : input.substr(pos + 1);
 			if (channel_name.empty())
 			{
-				message = "Usage: JOIN <channel>\r\n";
-				SendColoredToClient(fd, YELLOW, message);
+				message = "Usage: JOIN <channel>";
+				SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
 				break;
 			}
 			if (channel_list.find(channel_name) != channel_list.end())
@@ -318,16 +354,16 @@ bool	Server::checkCommands(std::string input, int fd)
 						channel_list[channel_name].members.insert(fd);
 					else
 					{
-						std::string message = channel_name + " :Cannot join channel.\r\n";
-						SendColoredToClient(fd, YELLOW, message);
+						std::string message = channel_name + " :Cannot join channel.";
+						SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
 					}
 				}
 				else
 				{
 				channel_list[channel_name].members.insert(fd);
 					// announce to channel members
-					std::string msg = _clientTab[fd].getNickname() + " has joined " + channel_name + "\r\n";
-					SendColoredToChannel(channel_name, GREEN, msg, fd);
+					std::string msg = _clientTab[fd].getNickname() + " has joined " + channel_name;
+					SendFormattedToChannel(channel_name, MT_JOIN, fd, msg, GREEN);
 				}
 			}
 			else
@@ -339,15 +375,15 @@ bool	Server::checkCommands(std::string input, int fd)
 		{
 			if (pos == std::string::npos)
 			{
-				message = "Usage: MSG <target> <message>\r\n";
-				SendColoredToClient(fd, YELLOW, message);
+				message = "Usage: MSG <target> <message>";
+				SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
 				break;
 			}
 			size_t end_name = input.find(' ', pos + 1);
 			if (end_name == std::string::npos)
 			{
-				message = "Enter a message after the channel name\r\n";
-				SendColoredToClient(fd, YELLOW, message);
+				message = "Enter a message after the channel name";
+				SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
 			}
 			else
 			{
@@ -357,15 +393,15 @@ bool	Server::checkCommands(std::string input, int fd)
 				if (userFd != -1)
 				{
 					std::string sender_name = _clientTab[fd].getNickname();
-					message = sender_name + " send to you: " + input.substr(end_name + 1);
-					SendColoredToClient(userFd, CYAN, message);
+					message = input.substr(end_name + 1);
+					SendFormattedToClient(userFd, MT_PRIVATE, sender_name, "", message, CYAN);
 				}
 				else
 				{
 					if (channel_list.find(channel_name) != channel_list.end())
 					{
 						message = input.substr(end_name + 1);
-						SendColoredToChannel(channel_name, CYAN, message, fd);
+						SendFormattedToChannel(channel_name, MT_CHANNEL, fd, message, CYAN);
 					}
 				}
 			}
@@ -376,8 +412,8 @@ bool	Server::checkCommands(std::string input, int fd)
 			std::string new_name = (pos == std::string::npos) ? "" : input.substr(pos + 1);
 			if (new_name.find(' ') != std::string::npos)
 			{
-				message = "No space in nickname please.\r\n";
-				SendColoredToClient(fd, YELLOW, message);
+				message = "No space in nickname please.";
+				SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
 			}
 			else
 				changeNickname(fd, new_name);
@@ -393,7 +429,7 @@ bool	Server::checkCommands(std::string input, int fd)
 			else if (arg == "client")
 				SendListClient(fd);
 			else
-				SendColoredToClient(fd, "", message);
+				SendFormattedToClient(fd, MT_INFO, "", "", message, "");
 			break;
 		}
 		case CMD_ANSI:
@@ -411,16 +447,16 @@ bool	Server::checkCommands(std::string input, int fd)
 			if (arg == "ON")
 			{
 				_clientTab[fd].setWantsAnsi(true);
-				SendColoredToClient(fd, GREEN, "ANSI colors enabled\r\n");
+				SendFormattedToClient(fd, MT_INFO, "", "", "ANSI colors enabled", GREEN);
 			}
 			else if (arg == "OFF")
 			{
 				_clientTab[fd].setWantsAnsi(false);
-				SendColoredToClient(fd, "", "ANSI colors disabled\r\n");
+				SendFormattedToClient(fd, MT_INFO, "", "", "ANSI colors disabled", "");
 			}
 			else
 			{
-				SendColoredToClient(fd, YELLOW, "Usage: ANSI ON|OFF\r\n");
+				SendFormattedToClient(fd, MT_WARN, "", "", "Usage: ANSI ON|OFF", YELLOW);
 			}
 			break;
 		}
@@ -457,7 +493,7 @@ std::string	Server::readMessage(int fd)
 		{
 			if (it != _clientTab.end())
 			{
-				std::string message = it->second.getNickname() + ": " + input;
+				std::string message = input;
 				SendToAll(fd, message);
 			}
 		}

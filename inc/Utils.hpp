@@ -40,6 +40,21 @@ std::string	readInput(int fd);
 std::string	colorize(const std::string &color, const std::string &text);
 std::string	timestamp();
 std::string	formatMessageFull(const std::string &text, const std::string &color, bool useColor);
+// Structured message types for richer formatting
+enum MessageType {
+	MT_GENERIC = 0,
+	MT_SERVER,
+	MT_CHANNEL,
+	MT_PRIVATE,
+	MT_INFO,
+	MT_WARN,
+	MT_ERROR,
+	MT_JOIN,
+	MT_LEAVE
+};
+
+// Rich formatter: builds a full message using type, sender and target context
+std::string	formatStructuredMessage(MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color, bool useColor);
 std::string	ensureCRLF(const std::string &s);
 void		clearScreen();
 void		moveCursor(int row, int col);

@@ -43,8 +43,11 @@ class Server
 		void	newChannel(std::string name, int fd);
 		void	SendToClient(int fd, const std::string &message);
 		void	SendColoredToClient(int fd, const std::string &color, const std::string &text);
+		void	SendFormattedToClient(int fd, MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color);
 		void	SendColoredToAll(int senderfd, const std::string &color, const std::string &text);
 		void	SendColoredToChannel(const std::string& name, const std::string &color, const std::string &message, int senderfd);
+		void	SendFormattedToAll(int excludeFd, MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color);
+		void	SendFormattedToChannel(const std::string &name, MessageType type, int senderfd, const std::string &text, const std::string &color);
 		void	SendToAll(int senderfd, const std::string& message);
 		void	SendToChannel(const std::string& name, const std::string& message, int senderfd);
 		void	SendListClient(int fd);

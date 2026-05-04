@@ -74,6 +74,53 @@ std::string formatMessageFull(const std::string &text, const std::string &color,
 	return out;
 }
 
+std::string formatStructuredMessage(MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color, bool useColor)
+{
+	std::ostringstream ss;
+	ss << "[" << timestamp() << "] ";
+	switch (type)
+	{
+		case MT_SERVER:
+			ss << "[SERVER] ";
+			break;
+		case MT_JOIN:
+			if (!sender.empty()) ss << sender << " has joined ";
+			if (!target.empty()) ss << target << " ";
+			break;
+		case MT_LEAVE:
+			if (!sender.empty()) ss << sender << " has left ";
+			if (!target.empty()) ss << target << " ";
+			break;
+		case MT_CHANNEL:
+			if (!target.empty()) ss << target << ": ";
+			if (!sender.empty()) ss << sender << ": ";
+			break;
+		case MT_PRIVATE:
+			ss << "[PM] ";
+			if (!sender.empty()) ss << sender << " -> you: ";
+			break;
+		case MT_INFO:
+			ss << "[INFO] ";
+			break;
+		case MT_WARN:
+			ss << "[WARN] ";
+			break;
+		case MT_ERROR:
+			ss << "[ERROR] ";
+			break;
+		case MT_GENERIC:
+		default:
+			if (!sender.empty()) ss << sender << ": ";
+			break;
+	}
+	ss << text;
+	std::string out = ss.str();
+	out = ensureCRLF(out);
+	if (useColor && !color.empty())
+		return colorize(color, out);
+	return out;
+}
+
 std::string ensureCRLF(const std::string &s)
 {
 	if (s.size() >= 2 && s.substr(s.size() - 2) == "\r\n")
