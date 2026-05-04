@@ -178,14 +178,8 @@ void	Server::SendToClient(int fd, const std::string &message)
 
 void	Server::SendToAll(int senderfd, const std::string& message)
 {
-	std::map<int, Client>::iterator it = _clientTab.begin();
-
-	while(it != _clientTab.end())
-	{
-		if (it->first != senderfd)
-			SendToClient(it->first, message);
-		it++;
-	}
+	// route through the colored/formatted sender so timestamps are applied
+	SendColoredToAll(senderfd, "", message);
 }
 
 void	Server::SendToChannel(const std::string& name, const std::string& message, int senderfd)
@@ -200,7 +194,7 @@ void	Server::SendToChannel(const std::string& name, const std::string& message, 
 	while(itc != it->second.members.end())
 	{
 		if (*itc != senderfd)
-			SendToClient(*itc, ajusted_message);
+			SendColoredToClient(*itc, "", ajusted_message);
 		++itc;
 	}
 }
@@ -232,15 +226,11 @@ void	Server::SendColoredToAll(int senderfd, const std::string &color, const std:
 }
 void	Server::SendColoredToClient(int fd, const std::string &color, const std::string &text)
 {
-
 	std::map<int, Client>::iterator it = _clientTab.find(fd);
 	if (it == _clientTab.end())
 		return;
 	bool ansi = it->second.wantsAnsi();
-	std::string msg = text;
-	if (ansi && !color.empty())
-		msg = colorize(color, text);
-	msg = ensureCRLF(msg);
+	std::string msg = formatMessageFull(text, color, ansi);
 	SendToClient(fd, msg);
 }
 
@@ -265,12 +255,12 @@ void	Server::SendListChannel(int fd)
 {
 	std::string	message = "Channel list: -------------\r\n";
 	std::map<std::string, channel>::iterator it = channel_list.begin();
-	SendToClient(fd, message);
+	SendColoredToClient(fd, "", message);
 
 	while(it != channel_list.end())
 	{
 		message = "- " + it->first + " \r\n";
-		SendToClient(fd, message);
+		SendColoredToClient(fd, "", message);
 		it++;
 	}
 }
@@ -279,12 +269,12 @@ void	Server::SendListClient(int fd)
 {
 	std::string	message = "Client list: -------------\r\n";
 	std::map<int, Client>::iterator it = _clientTab.begin();
-	SendToClient(fd, message);
+	SendColoredToClient(fd, "", message);
 
 	while(it != _clientTab.end())
 	{
 		message = "- " + it->second.getNickname() + " \r\n";
-		SendToClient(fd, message);
+		SendColoredToClient(fd, "", message);
 		it++;
 	}
 }
@@ -329,7 +319,7 @@ bool	Server::checkCommands(std::string input, int fd)
 					else
 					{
 						std::string message = channel_name + " :Cannot join channel.\r\n";
-						SendToClient(fd, message);
+						SendColoredToClient(fd, YELLOW, message);
 					}
 				}
 				else
@@ -387,7 +377,7 @@ bool	Server::checkCommands(std::string input, int fd)
 			if (new_name.find(' ') != std::string::npos)
 			{
 				message = "No space in nickname please.\r\n";
-				SendToClient(fd, message);
+				SendColoredToClient(fd, YELLOW, message);
 			}
 			else
 				changeNickname(fd, new_name);
@@ -403,7 +393,7 @@ bool	Server::checkCommands(std::string input, int fd)
 			else if (arg == "client")
 				SendListClient(fd);
 			else
-				SendToClient(fd, message);
+				SendColoredToClient(fd, "", message);
 			break;
 		}
 		case CMD_ANSI:
@@ -426,11 +416,11 @@ bool	Server::checkCommands(std::string input, int fd)
 			else if (arg == "OFF")
 			{
 				_clientTab[fd].setWantsAnsi(false);
-				SendToClient(fd, "ANSI colors disabled\r\n");
+				SendColoredToClient(fd, "", "ANSI colors disabled\r\n");
 			}
 			else
 			{
-				SendToClient(fd, "Usage: ANSI ON|OFF\r\n");
+				SendColoredToClient(fd, YELLOW, "Usage: ANSI ON|OFF\r\n");
 			}
 			break;
 		}

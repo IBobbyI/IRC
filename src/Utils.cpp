@@ -1,6 +1,8 @@
 #include "Utils.hpp"
 #include <sstream>
 #include <string>
+#include <ctime>
+#include <cstring>
 
 void	error_msg(std::string str)
 {
@@ -48,6 +50,28 @@ void	clearLine()
 void	write_colored(const std::string &color, const std::string &str)
 {
 	std::cout << colorize(color, str) << std::endl;
+}
+
+std::string timestamp()
+{
+	time_t t;
+	time(&t);
+	struct tm *lt = localtime(&t);
+	char buf[16];
+	if (lt)
+		strftime(buf, sizeof(buf), "%H:%M:%S", lt);
+	else
+		std::strcpy(buf, "00:00:00");
+	return std::string(buf);
+}
+
+std::string formatMessageFull(const std::string &text, const std::string &color, bool useColor)
+{
+	std::string out = std::string("[") + timestamp() + "] " + text;
+	out = ensureCRLF(out);
+	if (useColor && !color.empty())
+		return colorize(color, out);
+	return out;
 }
 
 std::string ensureCRLF(const std::string &s)
