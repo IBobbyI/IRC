@@ -232,7 +232,15 @@ void	Server::SendColoredToAll(int senderfd, const std::string &color, const std:
 }
 void	Server::SendColoredToClient(int fd, const std::string &color, const std::string &text)
 {
-	std::string msg = colorize(color, text);
+
+	std::map<int, Client>::iterator it = _clientTab.find(fd);
+	if (it == _clientTab.end())
+		return;
+	bool ansi = it->second.wantsAnsi();
+	std::string msg = text;
+	if (ansi && !color.empty())
+		msg = colorize(color, text);
+	msg = ensureCRLF(msg);
 	SendToClient(fd, msg);
 }
 
@@ -289,7 +297,7 @@ bool	Server::checkCommands(std::string input, int fd)
 	size_t pos = input.find(' ');
 	std::string cmd = (pos == std::string::npos) ? input : input.substr(0, pos);
 
-	enum	Command { CMD_JOIN, CMD_MSG, CMD_NICK, CMD_LIST, CMD_UNKNOWN };
+	enum	Command { CMD_JOIN, CMD_MSG, CMD_NICK, CMD_LIST, CMD_ANSI, CMD_UNKNOWN };
 	Command	c = CMD_UNKNOWN;
 	if (cmd == "JOIN")
 		c = CMD_JOIN;
@@ -299,6 +307,8 @@ bool	Server::checkCommands(std::string input, int fd)
 		c = CMD_NICK;
 	else if (cmd == "LIST")
 		c = CMD_LIST;
+	else if (cmd == "ANSI")
+		c = CMD_ANSI;
 
 	switch (c)
 	{
@@ -394,6 +404,34 @@ bool	Server::checkCommands(std::string input, int fd)
 				SendListClient(fd);
 			else
 				SendToClient(fd, message);
+			break;
+		}
+		case CMD_ANSI:
+		{
+			std::string arg = (pos == std::string::npos) ? "" : input.substr(pos + 1);
+			// trim CR/LF
+			while (!arg.empty() && (arg[arg.size() - 1] == '\n' || arg[arg.size() - 1] == '\r'))
+				arg.erase(arg.size() - 1);
+			// uppercase
+			for (size_t i = 0; i < arg.size(); ++i)
+			{
+				if (arg[i] >= 'a' && arg[i] <= 'z')
+					arg[i] = arg[i] - 'a' + 'A';
+			}
+			if (arg == "ON")
+			{
+				_clientTab[fd].setWantsAnsi(true);
+				SendColoredToClient(fd, GREEN, "ANSI colors enabled\r\n");
+			}
+			else if (arg == "OFF")
+			{
+				_clientTab[fd].setWantsAnsi(false);
+				SendToClient(fd, "ANSI colors disabled\r\n");
+			}
+			else
+			{
+				SendToClient(fd, "Usage: ANSI ON|OFF\r\n");
+			}
 			break;
 		}
 		default:

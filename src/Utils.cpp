@@ -50,6 +50,20 @@ void	write_colored(const std::string &color, const std::string &str)
 	std::cout << colorize(color, str) << std::endl;
 }
 
+std::string ensureCRLF(const std::string &s)
+{
+	if (s.size() >= 2 && s.substr(s.size() - 2) == "\r\n")
+		return s;
+	if (s.size() >= 1 && s.substr(s.size() - 1) == "\n")
+	{
+		std::string out = s;
+		out.erase(out.size() - 1);
+		out += "\r\n";
+		return out;
+	}
+	return s + "\r\n";
+}
+
 // Make this readUsername only
 std::string	readInput(int fd)
 {

@@ -38,6 +38,7 @@ std::string	readInput(int fd);
 
 // Color / TUI helpers (C++98-safe)
 std::string	colorize(const std::string &color, const std::string &text);
+std::string	ensureCRLF(const std::string &s);
 void		clearScreen();
 void		moveCursor(int row, int col);
 void		hideCursor();

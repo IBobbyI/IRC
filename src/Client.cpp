@@ -2,12 +2,16 @@
 
 Client::Client()
 {
+	_idx = -1;
+	_clientFd = -1;
+	_wantsAnsi = true;
 }
 
 Client::Client(int idx, int clientFd)
 {
 	_idx = idx;
 	_clientFd = clientFd;
+	_wantsAnsi = true;
 }
 
 Client::~Client()
@@ -114,4 +118,14 @@ void	Client::consumeOut(size_t n)
 		_outBuffer.clear();
 	else
 		_outBuffer.erase(0, n);
+}
+
+void Client::setWantsAnsi(bool enable)
+{
+	_wantsAnsi = enable;
+}
+
+bool Client::wantsAnsi() const
+{
+	return _wantsAnsi;
 }

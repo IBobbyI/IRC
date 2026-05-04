@@ -17,6 +17,8 @@ class Client
 
 		void	setUsername();
 		void	setNickname(std::string name);
+		void	setWantsAnsi(bool enable);
+		bool	wantsAnsi() const;
 		void	SendToSelf(std::string message);
 		bool	isEmpty(std::string str);
 
@@ -32,6 +34,7 @@ class Client
 		std::string	_userName;
 		std::string	_nickName;
 		std::string	_outBuffer;
+		bool		_wantsAnsi;
 };
 
 #endif
