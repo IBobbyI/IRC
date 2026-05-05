@@ -1,8 +1,9 @@
 #include "../inc/Server.hpp"
 
-Server::Server(int port)
+Server::Server(int port, std::string pass)
 {
     _port = port;
+    _password = pass;
     _idxFd = 1;
     _serverFd = socket(AF_INET, SOCK_STREAM, 0);
 
@@ -28,6 +29,11 @@ int Server::getPort()
 int Server::getFd()
 {
     return(_serverFd);
+}
+
+std::string Server::getPassword()
+{
+    return (_password);
 }
 
 void Server::bindSocket()
@@ -80,7 +86,7 @@ void Server::connectClient()
 
     // Client cl(_idxFd, clientFd);
     // _clientTab.push_back(cl);
-    _clientTab[clientFd].setUsername();
+    _clientTab[clientFd].setUsername(this->_password);
     _idxFd++;
 }
 
@@ -157,9 +163,9 @@ int    Server::isClient(std::string& name)
 
 bool Server::isOperator(std::string &channel_name, int fd)
 {
-    std::set<int>::iterator it = channel_list[channel_name]->operators.begin();
+    std::set<int>::iterator it = channel_list[channel_name].operators.begin();
 
-    while (it != channel_list[channel_name]->operators.end())
+    while (it != channel_list[channel_name].operators.end())
     {
         if (*it == fd)
             return (true);
@@ -170,9 +176,9 @@ bool Server::isOperator(std::string &channel_name, int fd)
 
 bool    Server::isMember(std::string &channel_name, int fd)
 {
-    std::set<int>::iterator it = channel_list[channel_name]->members.begin();
+    std::set<int>::iterator it = channel_list[channel_name].members.begin();
 
-    while (it != channel_list[channel_name]->members.end())
+    while (it != channel_list[channel_name].members.end())
     {
         if (*it == fd)
             return (true);
@@ -208,10 +214,81 @@ void Server::SendListClient(int fd)
 
     while(it != _clientTab.end())
     {
-        message = "- " + it->second->getNickname() + " \r\n";
+        message = "- " + it->second.getNickname() + " \r\n";
         SendToClient(fd, message);
         it++;
     }
+}
+
+std::string Server::getClientInfo(int fd)
+{
+    std::string user_name = _clientTab[fd].getPrintableUsername();
+    std::string nick_name = _clientTab[fd].getNickname();
+    std::string message = nick_name + "'s username is: " + user_name + "\r\n";
+    return (message);
+}
+
+std::string Server::getChannelMembers(std::string channel_name)
+{
+    std::set<int>::iterator it = channel_list[channel_name].members.begin();
+    std::string list;
+    std::string name;
+
+    while (it != channel_list[channel_name].members.end())
+    {
+        name = _clientTab[*it].getNickname();
+        list.append(name);
+        it++;
+        if (it != channel_list[channel_name].members.end())
+            list.append(", ");
+    }
+    return (list);
+}
+
+std::string Server::getChannelOperators(std::string channel_name)
+{
+    std::set<int>::iterator it = channel_list[channel_name].operators.begin();
+    std::string list;
+    std::string name;
+
+    while (it != channel_list[channel_name].operators.end())
+    {
+        name = _clientTab[*it].getNickname();
+        list.append(name);
+        it++;
+        if (it != channel_list[channel_name].members.end())
+            list.append(", ");
+    }
+    return (list);
+}
+
+std::string Server::getChannelInvited(std::string channel_name)
+{
+    std::set<int>::iterator it = channel_list[channel_name].invite_list.begin();
+    std::string list;
+    std::string name;
+
+    while (it != channel_list[channel_name].invite_list.end())
+    {
+        name = _clientTab[*it].getNickname();
+        list.append(name);
+        it++;
+        if (it != channel_list[channel_name].members.end())
+            list.append(", ");
+    }
+    return (list);
+}
+
+std::string Server::getChannelInfo(std::string name)
+{
+    std::string members = getChannelMembers(name);
+    char         n_member = static_cast<char>(channel_list[name].members.size());
+    std::string operators = getChannelOperators(name);
+    char         n_op = static_cast<char>(channel_list[name].operators.size());
+    std::string invited = getChannelInvited(name);
+    char         n_inv = static_cast<char>(channel_list[name].invite_list.size());
+    std::string message = name + " have " + n_member + " members, " + n_op + " operators and " + n_inv + " invited client.\nMembers:" + members + "\nOperators: " + operators + "\nInvited client: " + invited + "\r\n";
+    return (message);
 }
 
 // REPLACE IF/ELSE IF BY SWITCH: CASE WITH FUNCTION FOR EVERY COMMAND
@@ -226,24 +303,32 @@ bool    Server::checkCommands(std::string input, int fd)
         if (input.substr(1, 5) == "JOIN ")
         {
             channel_name = input.substr(5);
-            if (channel_list.find(channel_name) != channel_list.end())
+            if (channel_name.find(' ') != std::string::npos)
             {
-                if (channel_list[channel_name].inv_only == true)
+                message = "Channel name can't have any space in it.\r\n";
+                SendToClient(fd, message);
+            }
+            else 
+            {
+                if (channel_list.find(channel_name) != channel_list.end())
                 {
-                    if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
-                        channel_list[channel_name].members.insert(fd);
-                    else
+                    if (channel_list[channel_name].inv_only == true)
                     {
-                        std::string message = channel_name + " :Cannot join channel.\r\n";
-                        SendToClient(fd, message);
+                        if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
+                            channel_list[channel_name].members.insert(fd);
+                        else
+                        {
+                            std::string message = channel_name + " :Cannot join channel.\r\n";
+                            SendToClient(fd, message);
+                        }
                     }
+                    else
+                        channel_list[channel_name].members.insert(fd);
                 }
                 else
-                    channel_list[channel_name].members.insert(fd);
-            }
-            else
-            {
-                newChannel(channel_name, fd);
+                {
+                    newChannel(channel_name, fd);
+                }
             }
         }
         else if (input.substr(1, 4) == "MSG ")
@@ -305,14 +390,34 @@ bool    Server::checkCommands(std::string input, int fd)
             else
                 SendToClient(fd, message);
         }
-        else if (input.substr(1, 5) = "KICK ")  // OPERATOR COMMANDS -> "[COMMAND] channel_name [command_arguiment]"
+        else if (input.substr(1, 5) == "INFO ")
+        {
+            channel_name = input.substr(5);
+            int fdGetInfo = isClient(channel_name);
+            if (fdGetInfo != -1)
+            {
+                message = getClientInfo(fdGetInfo);
+                SendToClient(fd, message);
+            }
+            else if (channel_list.find(channel_name) != channel_list.end())
+            {
+                message = getChannelInfo(channel_name);
+                SendToClient(fd, message);
+            }
+            else
+            {
+                message = "Usage: /INFO [Channel_name or Client_name]";
+                SendToClient(fd, message);
+            }
+        }
+        else if (input.substr(1, 5) == "KICK ")  // OPERATOR COMMANDS -> "[COMMAND] channel_name [command_arguiment]"
         {
             // Check if fd is Operator
                 // Check if the specified user is in the channel
                     // Use erase(user->fd) on the channel
             // Check if the channel exists
             size_t end_channel_name = input.find(' ', 5);
-            if (end_name == std::string::npos)
+            if (end_channel_name == std::string::npos)
             {
                 message = "Usage: /KICK [channel_name] [client_to_kick]\r\n";
                 SendToClient(fd, message);
@@ -329,7 +434,7 @@ bool    Server::checkCommands(std::string input, int fd)
                         if (fdToKick != -1 && isMember(channel_name, fdToKick))
                         {
                             channel_list[channel_name].members.erase(fdToKick);
-                            message = "You have been kicked from " + channel_name " \r\n";
+                            message = "You have been kicked from " + channel_name + " \r\n";
                             SendToClient(fdToKick, message);
                         }
                         else
@@ -351,7 +456,7 @@ bool    Server::checkCommands(std::string input, int fd)
                 }
             }
         }
-        else if (input.substr(1, 7) = "INVITE ")
+        else if (input.substr(1, 7) == "INVITE ")
         {
             // Check if fd is Operator
             // Check is client is already a member
@@ -359,7 +464,7 @@ bool    Server::checkCommands(std::string input, int fd)
                 // If yes: add the corresponding use to the invite list
             // send a msg to the user that he has been invited to a channel
             size_t end_client_name = input.find(' ', 7);
-            if (end_name == std::string::npos)
+            if (end_client_name == std::string::npos)
             {
                 message = "Usage: /INVITE [client_name] [channel_name]\r\n";
                 SendToClient(fd, message);
@@ -420,6 +525,12 @@ bool    Server::checkCommands(std::string input, int fd)
         // {
         //     // Properly close socket and disconnect client
         //         // call disconnectClient() and remove him from client_tab
+        // }
+        // else if (input.substr(1, 7) = "HELPBOT")
+        // {
+        //     // BOT IDEA
+        //     // Summon help bot with a command name as argument, or nothing to get the list of commands
+        //         // Answer a description of the command and the way to use it
         // }
         else
         {

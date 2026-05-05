@@ -232,15 +232,15 @@ bool    Server::checkCommands(std::string input, int fd)
             case "INVITE":
                 command_invite();
                 break;
-            case "TOPIC":
-                command_topic();
-                break;
-            case "MODE":
-                command_mode();
-                break;
-            case "QUIT":
-                command_quit();
-                break;
+            // case "TOPIC":
+            //     command_topic();
+            //     break;
+            // case "MODE":
+            //     command_mode();
+            //     break;
+            // case "QUIT":
+            //     command_quit();
+            //     break;
             default:
                 command_notFound();
         }

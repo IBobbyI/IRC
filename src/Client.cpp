@@ -30,6 +30,22 @@ std::string Client::getUsername()
     return (_userName);
 }
 
+std::string Client::getPrintableUsername()
+{
+    if (this->_userName.size() <= 9)
+        return (_userName);
+    std::string truncName = "";
+    int i = 0;
+
+    while (i < 8)
+    {
+        truncName.append(_userName[i]);
+        i++;
+    }
+    truncName.append('.');
+    return (temp);
+}
+
 std::string Client::getNickname()
 {
     std::string temp = _nickName;
@@ -61,33 +77,97 @@ bool Client::isEmpty(std::string str)
     return (true);
 }
 
-void Client::setUsername()
+bool    Client::checkNickname(std::string nick)
 {
-    // std::string message = "Hello, welcome to here.\n\n";
-    // send(_clientFd, message.c_str(), sizeof(message), 0);
-    // message.clear();
-    // message = "Enter your username: \n> ";
-    // send(_clientFd, message.c_str(), sizeof(message), 0);
-    // message.clear();
-    // _userName = readInput(_clientFd);
-    // // Users can't have the same username
-    // _nickName = _userName;
-    // message = "Welcome " + _userName + " \n";
-    // send(_clientFd, message.c_str(), sizeof(message), 0);
+    if (nick.size() > 9)
+        return (false);
+
+    std::string authorizedChars = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-[]\\^{}_";
+    std::string startWith = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    if (startWith.find(nick[0]) == std::string::npos)
+        return (false)
+
+    size_t  i = 1;
+
+    while (i < nick.size())
+    {
+        if (authorizedChars.find(nick[i]) == std::string::npos)
+            return (false)
+        i++;
+    }
+    return (true);
+}
+
+bool    Client::checkUsername(std::string user)
+{
+    std::string authorizedChars = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-[]\\^{}_";
+    std::string startWith = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    if (startWith.find(user[0]) == std::string::npos)
+        return (false)
+
+    size_t  i = 1;
+
+    while (i < user.size())
+    {
+        if (authorizedChars.find(user[i]) == std::string::npos)
+            return (false)
+        i++;
+    }
+    return (true);
+}
+
+bool    Client::checkPass(std::string origin, std::string pass)
+{
+    if (origin != pass)
+        return (false);
+    return (true);
+}
+
+void Client::setUsername(std::string origin)
+{
+    // Users can't have the same username
+    // Users can't have the same nickname
+    // Add password verification first
+    // Username trunc at 9 char when printed.
+    // Nickname max 9 characters
+    // std::string                authorizedChars = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-[]\\^{}_";
+    // std::string                startWith = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
 
     std::string message = "Hello, welcome there.\n\n";
     SendToSelf(message);
 
+    message = "Enter the server passord's !\n   >";
+    SendToSelf(message);
+    std::string pass = readInput(_clientFd);
+    if (!checkPass(origin, pass))
+    {
+        message = "Wrong passord, bye bye !\n";
+        SendToSelf(message);
+        // NEED TO DISCONNECT THE CLIENT PROPERLY
+    }
+
     message = "Enter your username !\n   >";
     SendToSelf(message);
-    // Users can't have the same username ?
     _userName = readInput(_clientFd);   
+    if (!checkUsername(_userName))
+    {
+        message = "Invalid character in username, bye bye !\n";
+        SendToSelf(message);
+        // NEED TO DISCONNECT THE CLIENT PROPERLY
+    }
 
-    message = "\nGreat !\nYou can now enter a nickname, leave a blank if you don't want to !\n   >";
+    message = "\nGreat !\nYou can now enter a nickname (max 9 characters)\n   >";
     SendToSelf(message);
     _nickName = readInput(_clientFd);
-    if (isEmpty(_nickName))
-        _nickName = _userName;
+    if (!checkNickname(_nickName))
+    {
+        message = "Invalid nickname, bye bye !\n";
+        SendToSelf(message);
+        // NEED TO DISCONNECT THE CLIENT PROPERLY
+    }
 
     message = "Welcome " + _nickName + " \n\n";
     SendToSelf(message);
