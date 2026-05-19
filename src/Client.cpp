@@ -12,7 +12,6 @@ Client::Client(int idx, int clientFd)
 
 Client::~Client()
 {
-
 }
 
 int Client::getFd()

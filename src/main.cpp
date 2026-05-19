@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
         error_msg("Please enter a positiv port number and a valid password !");
         return (0);
     }
-    Server server(port);
+    Server server(port, pass);
     server.bindSocket();
     server.monitor();
     return 0;
