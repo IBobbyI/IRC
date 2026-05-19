@@ -1,19 +1,22 @@
 #include "Server.hpp"
 #include "Client.hpp"
 
-// Use fcntl() to make sockets non blocking
-// Care about blocked status in readInput or readMessage
-// Care about blocking status in monitor (refer to readInput/Message)
-
 int	main(int argc, char *argv[])
 {
-	if (argc < 2)
-		error_msg("Please enter port number !");
-	char	*end;
-	int		port = static_cast<int>(std::strtol(argv[1], &end, 10));
+	if (argc < 3)
+		error_msg("Please enter port number first and a password (digits) !");
+	int			port = StringToInt(argv[1]);
+	std::string	pass = argv[2];
 
-	Server server(port);
-	// write_msg("port is "+ std::to_string(server.getPort()));
+	std::cout << "Port: " << port << std::endl << "Pass: " << pass << std::endl;
+
+	if (port == -1)
+    {
+        error_msg("Please enter a positiv port number and a valid password !");
+        return (0);
+    }
+
+	Server server(port, pass);
 	server.bindSocket();
 	server.monitor();
 	return (0);

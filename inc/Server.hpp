@@ -31,7 +31,7 @@ struct channel
 class Server
 {
 	public:
-		Server(int port);
+		Server(int port, std::string pass);
 		~Server();
 
 		void	bindSocket();
@@ -53,7 +53,30 @@ class Server
 		void	SendListClient(int fd);
 		void	SendListChannel(int fd);
 		int		isClient(std::string& name);
+		bool        isOperator(std::string &channel_name, int fd);
+    	bool        isMember(std::string &channel_name, int fd);
+		std::string getClientInfo(int fd);
+		std::string getChannelMembers(std::string name);
+		std::string getChannelOperators(std::string name);
+		std::string getChannelInvited(std::string name);
+		std::string getChannelInfo(std::string name);
 		void	changeNickname(int fd, std::string name);
+
+		// ALL COMMANDS FUNCTIONS
+		void    command_join(std::string input, int fd);
+		void    command_msg(std::string input, int fd);
+		void    command_nick(std::string input, int fd);
+		void    command_list(std::string input, int fd);
+		void    command_info(std::string input, int fd);
+		void    command_kick(std::string input, int fd);
+		void    command_invite(std::string input, int fd);
+		// void    command_topic(std::string input, int fd);
+		// void    command_mode(std::string input, int fd);
+		// void    command_quit(std::string input, int fd);
+		// void    command_helpbot(std::string input, int fd);
+		void    command_notFound(int fd);
+		
+		int		defineCommand(std::string command);
 		bool	checkCommands(std::string input, int fd);
 		std::string readMessage(int fd);
 
@@ -68,6 +91,7 @@ class Server
 		int	_port;
 		int	_serverFd;
 		int	_idxFd;
+    	std::string _password;
 		std::vector<pollfd>	_fds;
 		std::map<int, Client>	_clientTab;
 		std::map<std::string, channel>	channel_list;

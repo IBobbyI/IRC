@@ -13,9 +13,13 @@ class Client
 		int			getIdx();
 		int			getFd();
 		std::string	getUsername();
+    	std::string getPrintableUsername();
 		std::string	getNickname();
 
-		void	setUsername();
+		void	setUsername(std::string origin);
+		bool    checkPass(std::string origin, std::string pass);
+		bool    checkUsername(std::string user);
+		bool    checkNickname(std::string nick);
 		void	setNickname(std::string name);
 		void	setWantsAnsi(bool enable);
 		bool	wantsAnsi() const;

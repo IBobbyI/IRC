@@ -34,6 +34,9 @@
 
 void		error_msg(std::string str);
 void		write_msg(std::string str);
+std::string IntToString(int n);
+bool        isNumbers(std::string s);
+int         StringToInt(std::string s);
 std::string	readInput(int fd);
 
 // Color / TUI helpers (C++98-safe)
