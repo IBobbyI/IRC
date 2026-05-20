@@ -564,9 +564,15 @@ std::string Server::getChannelInfo(std::string name)
 // 	return (false);
 // }
 
+
+
+
+
 // TRY TO ADD CHECK COMMANDS FROM Elie
 void    Server::command_join(std::string input, int fd)
 {
+	std::string msg= "CMD 'JOIN ' called!\n";
+	SendToClient(fd, msg);
     std::string channel_name = input.substr(5);
     std::string message;
 
@@ -599,6 +605,8 @@ void    Server::command_join(std::string input, int fd)
 
 void    Server::command_msg(std::string input, int fd)
 {
+	std::string msg= "CMD ' MSG' called!\n";
+	SendToClient(fd, msg);
     std::string message;
     std::string channel_name;
     std::string sender_name;
@@ -634,6 +642,8 @@ void    Server::command_msg(std::string input, int fd)
 
 void    Server::command_nick(std::string input, int fd)
 {
+	std::string msg= "CMD 'nick ' called!\n";
+	SendToClient(fd, msg);
     std::string new_name = input.substr(5);
     std::string message;
 
@@ -648,6 +658,8 @@ void    Server::command_nick(std::string input, int fd)
 
 void    Server::command_list(std::string input, int fd)
 {
+	std::string msg= "CMD ' list' called!\n";
+	SendToClient(fd, msg);
     std::string arg = input.substr(5);
     std::string message = "Usage: LIST [channel, client]\r\n";
 
@@ -661,6 +673,8 @@ void    Server::command_list(std::string input, int fd)
 
 void    Server::command_info(std::string input, int fd)
 {
+	std::string msg= "CMD ' info' called!\n";
+	SendToClient(fd, msg);
     std::string channel_name = input.substr(5);
     std::string message;
     int fdGetInfo = isClient(channel_name);
@@ -683,6 +697,8 @@ void    Server::command_info(std::string input, int fd)
 
 void    Server::command_kick(std::string input, int fd)
 {
+	std::string msg= "CMD 'kick ' called!\n";
+	SendToClient(fd, msg);
     size_t end_channel_name = input.find(' ', 5);
     std::string message;
     std::string channel_name;
@@ -730,6 +746,8 @@ void    Server::command_kick(std::string input, int fd)
 
 void    Server::command_invite(std::string input, int fd)
 {
+	std::string msg= "CMD ' invite' called!\n";
+	SendToClient(fd, msg);
     size_t end_client_name = input.find(' ', 7);
     std::string message;
     std::string channel_name;
@@ -793,6 +811,8 @@ void    Server::command_invite(std::string input, int fd)
 
 void    Server::command_notFound(int fd)
 {
+	std::string msg= "CMD ' not found ' called!\n";
+	SendToClient(fd, msg);
     std::string message = "Command not found.\r\n";
     SendToClient(fd, message);
 }
@@ -805,7 +825,7 @@ int     Server::defineCommand(std::string command)
     while (i < 10)
     {
         if (command == list[i])
-            return (i + 1);
+            return (i);
         i++;
     }
     return (-1);
@@ -813,118 +833,174 @@ int     Server::defineCommand(std::string command)
 
 bool    Server::checkCommands(std::string input, int fd)
 {
-    // std::map<int, Client>::iterator it = _clientTab.find(fd);
-    std::string channel_name;
-    std::string client_name;
-    std::string message;
-    if (input[0] == '/')
-    {
-        std::string command;
-        size_t end_command_name = input.find(' ', 1);
-        if (end_command_name == std::string::npos)
-            command = input.substr(1);
-        else
-            command = input.substr(1, (end_command_name - 1));
-        int c = defineCommand(command);
-        switch (c)
-        {
-            case 1:
-                command_join(input, fd);
-                break;
-            case 2:
-                command_msg(input, fd);
-                break;
-            case 3:
-                command_nick(input, fd);
-                break;
-            case 4:
-                command_list(input, fd);
-                break;
-            case 5:
-                command_info(input, fd);
-                break;
-            case 6:
-                command_kick(input, fd);
-                break;
-            case 7:
-                command_invite(input, fd);
-                break;
-            // case 8:
-            //     command_topic();
-            //     break;
-            // case 9:
-            //     command_mode();
-            //     break;
-            // case 10:
-            //     command_quit();
-            //     break;
-            default:
-                command_notFound(fd);
-        }
-    }
+	if (input[0] != '/')
+		return true;
+
+    std::string channel_name, client_name, message, command;
+	void (Server::*tab[7])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	&Server::command_info, &Server::command_kick, &Server::command_invite};// &Server::command_topic, &Server::command_mode, &Server::command_quit,};
+
+    size_t end_command_name = input.find(' ', 1);
+    if (end_command_name == std::string::npos)
+        command = input.substr(1);
     else
-        return (true);
-    return (false);
+        command = input.substr(1, (end_command_name - 1));
+    int c = defineCommand(command);
+
+	if (c == -1)
+		command_notFound(fd);
+	else
+		(this->*tab[c])(input, fd);
+	return false;
+}
+
+// bool    Server::checkCommands(std::string input, int fd)
+// {
+//     // std::map<int, Client>::iterator it = _clientTab.find(fd);
+//     std::string channel_name;
+//     std::string client_name;
+//     std::string message;
+//     if (input[0] == '/')
+//     {
+// 		// std::string msg= "cmd is: ["+input+"]\n";
+// 		// SendToClient(fd, msg);
+//         std::string command;
+//         size_t end_command_name = input.find(' ', 1);
+//         if (end_command_name == std::string::npos)
+//             command = input.substr(1);
+//         else
+//             command = input.substr(1, (end_command_name - 1));
+//         int c = defineCommand(command);
+//         switch (c)
+//         {
+//             case 1:
+//                 command_join(input, fd);
+//                 break;
+//             case 2:
+//                 command_msg(input, fd);
+//                 break;
+//             case 3:
+//                 command_nick(input, fd);
+//                 break;
+//             case 4:
+//                 command_list(input, fd);
+//                 break;
+//             case 5:
+//                 command_info(input, fd);
+//                 break;
+//             case 6:
+//                 command_kick(input, fd);
+//                 break;
+//             case 7:
+//                 command_invite(input, fd);
+//                 break;
+//             // case 8:
+//             //     command_topic();
+//             //     break;
+//             // case 9:
+//             //     command_mode();
+//             //     break;
+//             // case 10:
+//             //     command_quit();
+//             //     break;
+//             default:
+//                 command_notFound(fd);
+//         }
+//     }
+//     else
+// 	{
+// 		// std::string msg= "input is: ["+input+"]\n";
+// 		// SendToClient(fd, msg);
+//         return (true);
+// 	}
+//     return (false);
+// }
+
+
+void Server::displayMessage(int fd, std::string input)
+{
+	std::ostringstream ss;
+
+	std::map<int, Client>::iterator it = _clientTab.find(fd);
+	if (it != _clientTab.end())
+		SendToAll(fd, input);
+	else
+	{
+		ss << "Received from fd " << fd << " " << input;
+		write_msg(ss.str());
+	}
 }
 
 std::string	Server::readMessage(int fd)
 {
 	std::string		input;
-	std::ostringstream	ss;
-	char			buffer[1024];
-	int				n = recv(fd, buffer, sizeof(buffer), 0);
 
-	if (n > 0)
-	{
-		input.append(buffer, n);
-
-		// std::map<int, Client>::iterator it = _clientTab.find(fd);
-		// if (it != _clientTab.end())
-		// {
-		// 	std::string log = it->second.getNickname() + ": " + input;
-		// 	write_msg(log);
-		// }
-		// else
-		// {
-		// 	ss << "Received from fd " << fd << input;
-		// 	write_msg(ss.str());
-		// }
-
-		if (checkCommands(input, fd))
-		{
-			std::map<int, Client>::iterator it = _clientTab.find(fd);
-			if (it != _clientTab.end())
-			{
-				std::string message = it->second.getNickname() + ": " + input;
-				SendToAll(fd, message);
-			}
-			else
-			{
-				ss << "Received from fd " << fd << input;
-				write_msg(ss.str());
-			}
-		}
-	}
-	else if (n == 0)
-	{
-		// peer closed connection
-		input.clear();
-	}
-	else
-	{
-		if (errno == EAGAIN || errno == EWOULDBLOCK)
-		{
-			// no data available right now
-			input.clear();
-		}
-		else
-		{
-			write_msg("recv error");
-			input.clear();
-		}
-	}
+	input = readInput(fd);
+	if (checkCommands(input, fd))
+		displayMessage(fd, input);
 	return (input);
 }
+
+
+
+// std::string	Server::readMessage(int fd)
+// {
+// 	std::string		input;
+// 	std::ostringstream	ss;
+// 	char			buffer[1024];
+// 	int				n = recv(fd, buffer, sizeof(buffer), 0);
+
+// 	if (n > 0)
+// 	{
+// 		input.append(buffer, n);
+
+// 		// std::map<int, Client>::iterator it = _clientTab.find(fd);
+// 		// if (it != _clientTab.end())
+// 		// {
+// 		// 	std::string log = it->second.getNickname() + ": " + input;
+// 		// 	write_msg(log);
+// 		// }
+// 		// else
+// 		// {
+// 		// 	ss << "Received from fd " << fd << input;
+// 		// 	write_msg(ss.str());
+// 		// }
+
+// 		if (checkCommands(input, fd))
+// 		{
+// 			std::map<int, Client>::iterator it = _clientTab.find(fd);
+// 			if (it != _clientTab.end())
+// 			{
+// 				std::string message = it->second.getNickname() + ": " + input;
+// 				SendToAll(fd, message);
+// 			}
+// 			else
+// 			{
+// 				ss << "Received from fd " << fd << input;
+// 				write_msg(ss.str());
+// 			}
+// 		}
+// 	}
+// 	else if (n == 0)
+// 	{
+// 		// peer closed connection
+// 		input.clear();
+// 	}
+// 	else
+// 	{
+// 		if (errno == EAGAIN || errno == EWOULDBLOCK)
+// 		{
+// 			// no data available right now
+// 			input.clear();
+// 		}
+// 		else
+// 		{
+// 			write_msg("recv error");
+// 			input.clear();
+// 		}
+// 	}
+// 	return (input);
+// }
 
 // ----------------------------------------------------------------------------------------------------------
 
@@ -1003,7 +1079,7 @@ void	Server::monitor()
 
 void	Server::renderUI()
 {
-	clearScreen();
+	// clearScreen();
 	std::ostringstream ss;
 	ss << BOLD << GREEN << "IRC Server" << DEFAULT << " - port: " << _port;
 	write_msg(ss.str());

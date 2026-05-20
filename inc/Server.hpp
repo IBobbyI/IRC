@@ -79,6 +79,7 @@ class Server
 		int		defineCommand(std::string command);
 		bool	checkCommands(std::string input, int fd);
 		std::string readMessage(int fd);
+		void displayMessage(int fd, std::string input);
 
 		/* Server-side CLI/TUI rendering */
 		void	renderUI();
