@@ -6,7 +6,7 @@
 #    By: boschwie <boschwie@student.42nice.fr>      +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/03/05 10:36:36 by boschwie          #+#    #+#              #
-#    Updated: 2026/04/23 10:08:19 by boschwie         ###   ########.fr        #
+#    Updated: 2026/05/21 12:26:16 by boschwie         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -74,11 +74,11 @@ fclean	: clean
 re		: fclean all
 
 run		: server
-	./$(NAME_SERVER) 6667
+	./$(NAME_SERVER) 6667 1234
 
 runv	: server
 	valgrind \
 		--leak-check=full --show-leak-kinds=all --track-fds=all	\
-		./$(NAME_SERVER) 6667
+		./$(NAME_SERVER) 6667 1234
 
 .PHONY: all server clean fclean re run runv
