@@ -11,10 +11,10 @@ int	main(int argc, char *argv[])
 	std::cout << "Port: " << port << std::endl << "Pass: " << pass << std::endl;
 
 	if (port == -1)
-    {
-        error_msg("Please enter a positiv port number and a valid password !");
-        return (0);
-    }
+	{
+		error_msg("Please enter a positive port number and a valid password !");
+		return (0);
+	}
 
 	Server server(port, pass);
 	server.bindSocket();

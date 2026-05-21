@@ -17,7 +17,7 @@ void	write_msg(std::string str)
 
 std::string	colorize(const std::string &color, const std::string &text)
 {
-	return color + text + DEFAULT;
+	return (color + text + DEFAULT);
 }
 
 void	clearScreen()
@@ -62,7 +62,7 @@ std::string timestamp()
 		strftime(buf, sizeof(buf), "%H:%M:%S", lt);
 	else
 		std::strcpy(buf, "00:00:00");
-	return std::string(buf);
+	return (std::string(buf));
 }
 
 std::string formatMessageFull(const std::string &text, const std::string &color, bool useColor)
@@ -70,8 +70,8 @@ std::string formatMessageFull(const std::string &text, const std::string &color,
 	std::string out = std::string("[") + timestamp() + "] " + text;
 	out = ensureCRLF(out);
 	if (useColor && !color.empty())
-		return colorize(color, out);
-	return out;
+		return (colorize(color, out));
+	return (out);
 }
 
 std::string formatStructuredMessage(MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color, bool useColor)
@@ -118,67 +118,67 @@ std::string formatStructuredMessage(MessageType type, const std::string &sender,
 	out = ensureCRLF(out);
 	if (useColor && !color.empty())
 		return colorize(color, out);
-	return out;
+	return (out);
 }
 
 std::string ensureCRLF(const std::string &s)
 {
 	if (s.size() >= 2 && s.substr(s.size() - 2) == "\r\n")
-		return s;
+		return (s);
 	if (s.size() >= 1 && s.substr(s.size() - 1) == "\n")
 	{
 		std::string out = s;
 		out.erase(out.size() - 1);
 		out += "\r\n";
-		return out;
+		return (out);
 	}
-	return s + "\r\n";
+	return (s + "\r\n");
 }
 
-std::string IntToString(int n)
+std::string	IntToString(int n)
 {
-    std::string res = "";
-    int         temp;
-    int         value = n;
+	std::string	res = "";
+	int			temp;
+	int			value = n;
 
-    while (value > 0)
-    {
-        temp = value % 10;
-        res.insert(res.begin(), ('0' + temp));
-        value = value / 10;
-    }
-    return (res);
+	while (value > 0)
+	{
+		temp = value % 10;
+		res.insert(res.begin(), ('0' + temp));
+		value = value / 10;
+	}
+	return (res);
 }
 
-bool    isNumbers(std::string s)
+bool	isNumbers(std::string s)
 {
-    size_t  i = 0;
-    std::string numbers = "0123456789";
-    
-    while (i < s.size())
-    {
-        if (numbers.find(s[i]) == std::string::npos)
-            return (false);
-        i++;
-    }
-    return (true);
+	size_t	i = 0;
+	std::string	numbers = "0123456789";
+
+	while (i < s.size())
+	{
+		if (numbers.find(s[i]) == std::string::npos)
+			return (false);
+		i++;
+	}
+	return (true);
 }
 
-int StringToInt(std::string s)
+int	StringToInt(std::string s)
 {
-    int i = s.size() - 1;    
-    int res = 0;
-    int mult = 1;
+	int i = s.size() - 1;
+	int res = 0;
+	int mult = 1;
 
-    if (!isNumbers(s))
-        return (-1);
-    while (i >= 0)
-    {
-        res = res + (mult * (s[i] - '0'));
-        mult = mult * 10;
-        i--;
-    }
-    return (res);
+	if (!isNumbers(s))
+		return (-1);
+	while (i >= 0)
+	{
+		res = res + (mult * (s[i] - '0'));
+		mult = mult * 10;
+		i--;
+	}
+	return (res);
 }
 
 // Make this readUsername only
