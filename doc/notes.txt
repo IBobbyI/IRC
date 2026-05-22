@@ -19,14 +19,21 @@ htons(): Convertis le byts depuis l'ordre host vers network.
 htonl(): Comme htons() mais pour des longs.
 listen(): Ecoute des connection pour le socket et limite la queu == connectionnpossible en attente le temps d'y arriver.
 poll(): permet d'ecouter (surveiller) les differents fds du tableau avec pour dernier argument le temps d'attente d'ecoute.
+<<<<<<< HEAD
 recv(): le retour de la fonction est le nombre d'octet lu.
+=======
+
+>>>>>>> Stables
 
 Notes:
 Pour socket(); le dernier argument (int protocole) est souvent 0. cela signifie de prendre le protocle par derfaut associer au type de socket choisie.
 donc pour un socket de type SOCK_STREAM -> 0=TCP et pour SOCK_DGRAM -> 0=UDP. 
 On peut aussi utiliser la fonction getprotobyname() pour recuperer les infos d'un protocole precit et recuperer son int (->p_proto) mais c'est utilse seulement pour des protocole non standart ou il n'y a aps de par defaut comme par exemple pour les type SOCK_RAW.
 
+<<<<<<< HEAD
 Quand on fait un sizeof(std::string), ce qui est renvoyer est la taille en octet de la variable et non sa longeurue. Il faut utiliser std::string.size() ou .length() pour la taille de la chaine. 
+=======
+>>>>>>> Stables
 ======= Notions :  =====================
 
 Socket:
@@ -273,6 +280,7 @@ Connexion TCP ou UDP:
 
 
 
+<<<<<<< HEAD
 Classe Server: 
 private: 
     int _port;   stock le port saisie en parametre sur lequel le serveur va se lier.
@@ -282,4 +290,6 @@ private:
     std::vector<Client> _clientTab;  vecteur contennant tout les objets client creer lors d'une connection entrante.
     std::vector<Client*> _clientTab;  changement to *Client to be able to create new objet and stock them so the memory is not disturbed everytime I add one.
 
+=======
+>>>>>>> Stables
 
