@@ -35,7 +35,6 @@ class Client
     	std::string getPrintableUsername();
 		std::string	getNickname();
 		bool		getAnsi();
-		bool		getPass();
 		LEVEL		getAcces();
 		INPUT		getCurrentInput();
 
@@ -49,7 +48,6 @@ class Client
 		void	SendToSelf(std::string message);
 		bool	isEmpty(std::string str);
 		void	setWantsAnsi(bool enable);
-		void	setWantsPass(bool enable);
 		void	setAcces(LEVEL level);
 		void	setCurrentInput(INPUT currentInput);
 
@@ -67,7 +65,6 @@ class Client
 		std::string	_nickName;
 		std::string	_outBuffer;
 		bool		_wantsAnsi;
-		bool		_wantsPass;
 		LEVEL		_acces;
 		INPUT 		_currentInput;
 };

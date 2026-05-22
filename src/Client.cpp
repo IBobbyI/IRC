@@ -5,7 +5,6 @@ Client::Client()
 	_idx = -1;
 	_clientFd = -1;
 	_wantsAnsi = true;
-	_wantsPass = true;
     _acces = PASS_;
 	_currentInput = EMPTY;
 
@@ -16,7 +15,6 @@ Client::Client(int idx, int clientFd)
 	_idx = idx;
 	_clientFd = clientFd;
 	_wantsAnsi = true;
-	_wantsPass = true;
     _acces = PASS_;
 	_currentInput = EMPTY;
 }
@@ -30,10 +28,6 @@ bool Client::getAnsi()
     return(_wantsAnsi);
 }
 
-bool Client::getPass()
-{
-    return(_wantsPass);
-}
 
 Client::LEVEL Client::getAcces()
 {
@@ -251,10 +245,7 @@ void Client::setWantsAnsi(bool enable)
 	_wantsAnsi = enable;
 }
 
-void Client::setWantsPass(bool enable)
-{
-	_wantsPass = enable;
-}
+
 
 bool Client::wantsAnsi() const
 {

@@ -498,15 +498,20 @@ void	Server::command_msg(std::string input, int fd)
 void	Server::command_nick(std::string input, int fd)
 {
 	std::string new_name = input.substr(5);
-	std::string message;
 
-	if (new_name.find(' ') != std::string::npos)
-	{
-		message = "No space in nickname please.\r\n";
-		SendToClient(fd, message);
-	}
+	size_t pos = input.find(' ');
+	if (pos == std::string::npos || pos+1 == input.size())
+		SendToClient(fd, "Usage: /NICK [new_nickname]\r\n");
+	else if (input.find(' ', pos+1) != std::string::npos)
+		SendToClient(fd, "No space in nickname allowed.\r\n");
 	else
-		changeNickname(fd, new_name);
+	{
+		std::string new_name = input.substr(pos+1);
+		if(!_clientTab[fd].checkNickname(new_name))
+			SendToClient(fd, "Invalid nickname. (max 9 characters)\n Try another one.\r\n");
+		else
+			changeNickname(fd, new_name);
+	}
 }
 
 void	Server::command_list(std::string input, int fd)
@@ -529,8 +534,15 @@ void	Server::command_list(std::string input, int fd)
 
 void	Server::command_info(std::string input, int fd)
 {
-	std::string channel_name = input.substr(5);
+	size_t pos = input.find(' ');
+	if(pos == std::string::npos || pos+1 >= input.size() || (input.find(' ', pos+1) != std::string::npos))
+	{
+		SendToClient(fd, "Usage: /INFO [Channel_name or Client_name]\r\n");
+		return;
+	}
 	std::string message;
+	std::string channel_name = input.substr(pos+1);
+	SendToClient(fd, "\n.INFO:["+channel_name+"]\r\n");
 	int fdGetInfo = isClient(channel_name);
 	if (fdGetInfo != -1)
 	{
@@ -543,10 +555,7 @@ void	Server::command_info(std::string input, int fd)
 		SendToClient(fd, message);
 	}
 	else
-	{
-		message = "Usage: /INFO [Channel_name or Client_name]";
-		SendToClient(fd, message);
-	}
+		SendToClient(fd, "["+channel_name+"] is not a client or a channel.\r\n");
 }
 
 void	Server::command_kick(std::string input, int fd)
