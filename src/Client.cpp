@@ -6,7 +6,9 @@ Client::Client()
 	_clientFd = -1;
 	_wantsAnsi = true;
 	_wantsPass = true;
-    _acces = PASS;
+    _acces = PASS_;
+	_currentInput = EMPTY;
+
 }
 
 Client::Client(int idx, int clientFd)
@@ -15,8 +17,8 @@ Client::Client(int idx, int clientFd)
 	_clientFd = clientFd;
 	_wantsAnsi = true;
 	_wantsPass = true;
-    _acces = PASS;
-
+    _acces = PASS_;
+	_currentInput = EMPTY;
 }
 
 Client::~Client()
@@ -53,6 +55,11 @@ std::string	Client::getUsername()
 	return (_userName);
 }
 
+Client::INPUT Client::getCurrentInput()
+{
+    return(_currentInput);
+}
+
 std::string Client::getPrintableUsername()
 {
     if (this->_userName.size() <= 9)
@@ -80,6 +87,11 @@ std::string	Client::getNickname()
 void	Client::setNickname(std::string name)
 {
 	_nickName = name;
+}
+
+void Client::setCurrentInput(Client::INPUT currentInput)
+{
+    _currentInput = currentInput;
 }
 
 void	Client::SendToSelf(std::string message)

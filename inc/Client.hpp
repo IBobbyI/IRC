@@ -13,10 +13,20 @@ class Client
 		// Enum for permission access:
 		enum LEVEL
 		{
-			PASS = 0,
-			USER = 1,
-			NICK = 1,
-			ALL = 2
+			PASS_ = 0,
+			USER_ = 1,
+			NICK_ = 1,
+			ALL_ = 2
+		};
+
+		//Enum for current input:
+		enum INPUT
+		{
+			EMPTY,
+			PASS,
+			USER,
+			NICK,
+			OTHER
 		};
 
 		int			getIdx();
@@ -27,6 +37,7 @@ class Client
 		bool		getAnsi();
 		bool		getPass();
 		LEVEL		getAcces();
+		INPUT		getCurrentInput();
 
 		void	connexionMessage();
 		void	setUsername(std::string origin);
@@ -40,6 +51,7 @@ class Client
 		void	setWantsAnsi(bool enable);
 		void	setWantsPass(bool enable);
 		void	setAcces(LEVEL level);
+		void	setCurrentInput(INPUT currentInput);
 
 		// outbound buffer management (non-blocking send support)
 		void	appendOut(const std::string &s);
@@ -57,6 +69,7 @@ class Client
 		bool		_wantsAnsi;
 		bool		_wantsPass;
 		LEVEL		_acces;
+		INPUT 		_currentInput;
 };
 
 #endif

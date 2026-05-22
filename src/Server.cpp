@@ -11,7 +11,6 @@ Server::Server(int port, std::string pass)
 	_port = port;
     _password = pass;
 	_idxFd = 1;
-	_currentInput = EMPTY;
 	_serverFd = socket(AF_INET, SOCK_STREAM, 0);
 	if (_serverFd < 0)
 		error_msg("socket() failed");
@@ -90,7 +89,7 @@ void	Server::disconnectClient(int x)
 	if (x != static_cast<int>(_fds.size()) - 1)
 		_fds[x] = _fds.back();
 	_fds.pop_back();
-	write_msg("Client disconnected.");
+	write_msg(nick +" disconnected.");
 	_idxFd--;
 }
 
@@ -100,12 +99,7 @@ void	Server::connectClient()
 
 	Client n(_idxFd, clientFd);
 	_clientTab[clientFd] = n;
-
 	_clientTab[clientFd].connexionMessage();
-
-	// announce new connection to all other clients
-	std::string announce = _clientTab[clientFd].getNickname() + " has connected";
-	SendFormattedToAll(clientFd, MT_JOIN, _clientTab[clientFd].getNickname(), "", announce, CYAN);
 
 	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1)
 		error_msg("Client Fcntl failed");
@@ -248,7 +242,7 @@ void	Server::SendFormattedToAll(int excludeFd, MessageType type, const std::stri
 	std::map<int, Client>::iterator it = _clientTab.begin();
 	while (it != _clientTab.end())
 	{
-		if (it->first != excludeFd)
+		if (it->first != excludeFd && _clientTab[it->first].getAcces() == Client::ALL_)
 			SendFormattedToClient(it->first, type, sender, target, text, color);
 		++it;
 	}
@@ -697,19 +691,17 @@ int     Server::defineCommand(std::string command)
 
 void Server::command_pass(int fd, std::string input, Client& client)
 {
-	if(_currentInput == EMPTY)
+	if(client.getCurrentInput() == Client::EMPTY)
 	{
 		if (input != "/PASS" && input != "PASS")
 			SendToClient(fd, "Please use command 'PASS' to connect to server!\r\n >");
 		if (input == "/PASS" || input == "PASS")
 		{
 			SendToClient(fd, "Enter the server password:\r\n >");
-			_currentInput = PASS;
+			client.setCurrentInput(Client::PASS);
 		}
-		return;
 	}
-
-	if(_currentInput == PASS)
+	else if(client.getCurrentInput() == Client::PASS)
 	{
 		if(!client.checkPass(_password, input))
 		{
@@ -718,8 +710,8 @@ void Server::command_pass(int fd, std::string input, Client& client)
 		}
 		else
 		{
-			client.setAcces(Client::USER);
-			_currentInput = EMPTY;
+			client.setAcces(Client::USER_);
+			client.setCurrentInput(Client::EMPTY);
 			SendToClient(fd, "You are connected to server!\r\n");
 			SendToClient(fd, "Use 'USER' or 'NICK' to set user infos!\r\n >");
 		}
@@ -728,44 +720,48 @@ void Server::command_pass(int fd, std::string input, Client& client)
 
 void Server::command_setInfos(int fd, std::string input, Client& client)
 {
-	if(_currentInput == EMPTY)
+	if(client.getCurrentInput() == Client::EMPTY)
 	{
 		if(input == "USER" || input == "/USER")
 		{
         	SendToClient(fd, "Enter your username:\r\n >");
-			_currentInput = USER;
+			client.setCurrentInput(Client::USER);
 		}
 		else if (input == "NICK" || input == "/NICK")
 		{
 			SendToClient(fd, "Enter your nickname: (max 9 characters)\r\n >");
-			_currentInput = NICK;
+			client.setCurrentInput(Client::NICK);
 		}
 		else
 			SendToClient(fd, "You must use 'USER' or 'NICK' to set user infos first!\r\n >");
 	}
-	else if (_currentInput == USER)
+	else if (client.getCurrentInput() == Client::USER)
 	{
 		if (!client.checkUsername(input))
         	SendToClient(fd, "Invalid username.\n Please enter valide username:\r\n >");
 		else
 		{
-			_currentInput = OTHER;
+			client.setCurrentInput(Client::OTHER);
 			client.setUsername(input);
 			client.setNickname(input);
-			client.setAcces(Client::ALL);
-        	SendToClient(fd, "You can now accesthe chat. You can use 'NICK' to set new nickname later.\r\n");
+			client.setAcces(Client::ALL_);
+        	SendToClient(fd, "You can now acces the chat.\nYou can use 'NICK' to set new nickname later.\r\n");
+			std::string announce = _clientTab[fd].getNickname() + " has connected";
+			SendFormattedToAll(fd, MT_JOIN, _clientTab[fd].getNickname(), "", announce, CYAN);
 		}
 	}
-	else if (_currentInput == NICK)
+	else if (client.getCurrentInput() == Client:: NICK)
 	{
 		if (!client.checkNickname(input))
         	SendToClient(fd, "Invalid nickname.\n Please enter valide nickname:\r\n >");
 		else
 		{
-			_currentInput = OTHER;
+			client.setCurrentInput(Client::OTHER);
 			client.setNickname(input);
-			client.setAcces(Client::ALL);
+			client.setAcces(Client::ALL_);
         	SendToClient(fd, "You can now acces the chat.\nYou can use 'USER' to set your username later.\r\n");
+			std::string announce = _clientTab[fd].getNickname() + " has connected";
+			SendFormattedToAll(fd, MT_JOIN, _clientTab[fd].getNickname(), "", announce, CYAN);
 		}
 	}
 	else
@@ -792,7 +788,7 @@ void Server::setUserAcces(int fd, std::string input)
 bool    Server::checkCommands(std::string input, int fd)
 {
 	Client &client = _clientTab[fd];
-	if(client.getAcces() != Client::ALL)
+	if(client.getAcces() != Client::ALL_)
 	{
 		setUserAcces(fd, input);
 		return (false);
@@ -834,120 +830,15 @@ void Server::displayMessage(int fd, std::string input)
 	}
 }
 
-// std::string	Server::readMessage(int fd)
-// {
-// 	std::string		input;
-
-// 	input = readInput(fd);
-// 	if (checkCommands(input, fd))
-// 		displayMessage(fd, input);
-// 	return (input);
-// }
-
-
 std::string	Server::readMessage(int fd)
 {
 	std::string		input;
-	// Client &client = _clientTab[fd];
 
 	input = readInput(fd);
 	if (checkCommands(input, fd))
 		displayMessage(fd, input);
-	// if(client.getAcces() == PASS)
-	// {
-	// 	if(!client.checkPass(_password, input))
-	// 	{
-	// 		SendToClient(fd, "Wrong password!\r\n");
-	// 		disconnectClient(fd);
-	// 		return(input);
-	// 	}
-	// 	client.setWantsPass(false);
-	// 	SendToClient(fd, "Connected to server!\r\n\n");
-	// 	if(client.getPass())
-	// 		SendToClient(fd, "Client pass is ok\n\r");
-	// 	SendToClient(fd, "Enter your username:\r\n >");
-	// 	return(input);
-	// }
-	// if(client.getAnsi() && client.getUsername().empty())
-	// {
-	// 	if (!client.checkUsername(input))
-    // 	{
-    //     	SendToClient(fd, "Invalid character in username, bye bye !\n");
-	// 		disconnectClient(fd);
-	// 		return(input);
-    // 	}
-	// 	client.setUsername(input);
-    // 	SendToClient(fd,"\nGreat !\nYou can now enter a nickname (max 9 characters)\r\n >");
-	// 	return(input);
-	// }
-	// if(client.getAnsi() && client.getNickname().empty())
-	// {
-	// 	if (!client.checkNickname(input))
-    // 	{
-    //     	SendToClient(fd, "Invalid nickname, bye bye !\n");
-	// 		disconnectClient(fd);
-	// 		return(input);
-    // 	}
-	// 	client.setNickname(input);
-    // 	SendToClient(fd,"Welcome " + client.getNickname() + " \n\n");
-	// 	client.setWantsAnsi(false);
-	// 	return(input);
-	// }
-	
 	return (input);
 }
-
-
-// std::string	Server::readMessage(int fd)
-// {
-// 	std::string		input;
-// 	Client &client = _clientTab[fd];
-
-// 	input = readInput(fd);
-// 	if(client.getPass())
-// 	{
-// 		if(!client.checkPass(_password, input))
-// 		{
-// 			SendToClient(fd, "Wrong password!\r\n");
-// 			disconnectClient(fd);
-// 			return(input);
-// 		}
-// 		client.setWantsPass(false);
-// 		SendToClient(fd, "Connected to server!\r\n\n");
-// 		if(client.getPass())
-// 			SendToClient(fd, "Client pass is ok\n\r");
-// 		SendToClient(fd, "Enter your username:\r\n >");
-// 		return(input);
-// 	}
-// 	if(client.getAnsi() && client.getUsername().empty())
-// 	{
-// 		if (!client.checkUsername(input))
-//     	{
-//         	SendToClient(fd, "Invalid character in username, bye bye !\n");
-// 			disconnectClient(fd);
-// 			return(input);
-//     	}
-// 		client.setUsername(input);
-//     	SendToClient(fd,"\nGreat !\nYou can now enter a nickname (max 9 characters)\r\n >");
-// 		return(input);
-// 	}
-// 	if(client.getAnsi() && client.getNickname().empty())
-// 	{
-// 		if (!client.checkNickname(input))
-//     	{
-//         	SendToClient(fd, "Invalid nickname, bye bye !\n");
-// 			disconnectClient(fd);
-// 			return(input);
-//     	}
-// 		client.setNickname(input);
-//     	SendToClient(fd,"Welcome " + client.getNickname() + " \n\n");
-// 		client.setWantsAnsi(false);
-// 		return(input);
-// 	}
-// 	else if (checkCommands(input, fd))
-// 		displayMessage(fd, input);
-// 	return (input);
-// }
 
 // ----------------------------------------------------------------------------------------------------------
 
