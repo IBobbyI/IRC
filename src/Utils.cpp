@@ -193,5 +193,21 @@ std::string	readInput(int fd)
 		input.append(buffer, n);
 		std::cout << "New user is " << input << std::endl;
 	}
+	else if (n == 0) //peer closed connection
+		input.clear();
+	else
+	{
+		if (errno == EAGAIN || errno == EWOULDBLOCK)
+			{input.clear();} // no data available right now
+		else
+		{
+			write_msg("recv error");
+			input.clear();
+		}
+	}
+	if(input.size() == 1 && input[0] == '\n')
+		return ("(NULL)");
+	if (!input.empty() && (input[input.size() - 1] == '\n' || input[input.size() - 1] == '\r'))
+		input.erase(input.size() - 1);
 	return(input);
 }

@@ -89,7 +89,7 @@ void	Server::disconnectClient(int x)
 	if (x != static_cast<int>(_fds.size()) - 1)
 		_fds[x] = _fds.back();
 	_fds.pop_back();
-	write_msg("Client disconnected.");
+	write_msg(nick +" disconnected.");
 	_idxFd--;
 }
 
@@ -99,12 +99,7 @@ void	Server::connectClient()
 
 	Client n(_idxFd, clientFd);
 	_clientTab[clientFd] = n;
-
-	_clientTab[clientFd].setUsername(this->_password);
-
-	// announce new connection to all other clients
-	std::string announce = _clientTab[clientFd].getNickname() + " has connected";
-	SendFormattedToAll(clientFd, MT_JOIN, _clientTab[clientFd].getNickname(), "", announce, CYAN);
+	_clientTab[clientFd].connexionMessage();
 
 	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1)
 		error_msg("Client Fcntl failed");
@@ -247,7 +242,7 @@ void	Server::SendFormattedToAll(int excludeFd, MessageType type, const std::stri
 	std::map<int, Client>::iterator it = _clientTab.begin();
 	while (it != _clientTab.end())
 	{
-		if (it->first != excludeFd)
+		if (it->first != excludeFd && _clientTab[it->first].getAcces() == Client::ALL_)
 			SendFormattedToClient(it->first, type, sender, target, text, color);
 		++it;
 	}
@@ -413,223 +408,91 @@ std::string Server::getChannelInfo(std::string name)
 	return (message);
 }
 
-// bool	Server::checkCommands(std::string input, int fd)
-// {
-// 	std::string	channel_name;
-// 	std::string	message;
-
-// 	size_t pos = input.find(' ');
-// 	std::string cmd = (pos == std::string::npos) ? input : input.substr(0, pos);
-
-// 	enum	Command { CMD_JOIN, CMD_MSG, CMD_NICK, CMD_LIST, CMD_ANSI, CMD_UNKNOWN };
-// 	Command	c = CMD_UNKNOWN;
-// 	if (cmd == "JOIN")
-// 		c = CMD_JOIN;
-// 	else if (cmd == "MSG")
-// 		c = CMD_MSG;
-// 	else if (cmd == "NICK")
-// 		c = CMD_NICK;
-// 	else if (cmd == "LIST")
-// 		c = CMD_LIST;
-// 	else if (cmd == "ANSI")
-// 		c = CMD_ANSI;
-
-// 	switch (c)
-// 	{
-// 		case CMD_JOIN:
-// 			channel_name = (pos == std::string::npos) ? "" : input.substr(pos + 1);
-// 			if (channel_name.empty())
-// 			{
-// 				message = "Usage: JOIN <channel>";
-// 				SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
-// 				break;
-// 			}
-// 			if (channel_list.find(channel_name) != channel_list.end())
-// 			{
-// 				if (channel_list[channel_name].inv_only == true)
-// 				{
-// 					if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
-// 						channel_list[channel_name].members.insert(fd);
-// 					else
-// 					{
-// 						std::string message = channel_name + " :Cannot join channel.";
-// 						SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
-// 					}
-// 				}
-// 				else
-// 				{
-// 				channel_list[channel_name].members.insert(fd);
-// 					// announce to channel members
-// 					std::string msg = _clientTab[fd].getNickname() + " has joined " + channel_name;
-// 					SendFormattedToChannel(channel_name, MT_JOIN, fd, msg, GREEN);
-// 				}
-// 			}
-// 			else
-// 			{
-// 				newChannel(channel_name, fd);
-// 			}
-// 			break;
-// 		case CMD_MSG:
-// 		{
-// 			if (pos == std::string::npos)
-// 			{
-// 				message = "Usage: MSG <target> <message>";
-// 				SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
-// 				break;
-// 			}
-// 			size_t end_name = input.find(' ', pos + 1);
-// 			if (end_name == std::string::npos)
-// 			{
-// 				message = "Enter a message after the channel name";
-// 				SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
-// 			}
-// 			else
-// 			{
-// 				channel_name = input.substr(pos + 1, end_name - (pos + 1));
-// 				write_msg(channel_name);
-// 				int userFd = isClient(channel_name);
-// 				if (userFd != -1)
-// 				{
-// 					std::string sender_name = _clientTab[fd].getNickname();
-// 					message = input.substr(end_name + 1);
-// 					SendFormattedToClient(userFd, MT_PRIVATE, sender_name, "", message, CYAN);
-// 				}
-// 				else
-// 				{
-// 					if (channel_list.find(channel_name) != channel_list.end())
-// 					{
-// 						message = input.substr(end_name + 1);
-// 						SendFormattedToChannel(channel_name, MT_CHANNEL, fd, message, CYAN);
-// 					}
-// 				}
-// 			}
-// 			break;
-// 		}
-// 		case CMD_NICK:
-// 		{
-// 			std::string new_name = (pos == std::string::npos) ? "" : input.substr(pos + 1);
-// 			if (new_name.find(' ') != std::string::npos)
-// 			{
-// 				message = "No space in nickname please.";
-// 				SendFormattedToClient(fd, MT_WARN, "", "", message, YELLOW);
-// 			}
-// 			else
-// 				changeNickname(fd, new_name);
-// 			break;
-// 		}
-// 		case CMD_LIST:
-// 		{
-// 			std::string arg = (pos == std::string::npos) ? "" : input.substr(pos + 1);
-// 			message = "Usage: LIST [channel, client]\r\n";
-
-// 			if (arg == "channel")
-// 				SendListChannel(fd);
-// 			else if (arg == "client")
-// 				SendListClient(fd);
-// 			else
-// 				SendFormattedToClient(fd, MT_INFO, "", "", message, "");
-// 			break;
-// 		}
-// 		case CMD_ANSI:
-// 		{
-// 			std::string arg = (pos == std::string::npos) ? "" : input.substr(pos + 1);
-// 			// trim CR/LF
-// 			while (!arg.empty() && (arg[arg.size() - 1] == '\n' || arg[arg.size() - 1] == '\r'))
-// 				arg.erase(arg.size() - 1);
-// 			// uppercase
-// 			for (size_t i = 0; i < arg.size(); ++i)
-// 			{
-// 				if (arg[i] >= 'a' && arg[i] <= 'z')
-// 					arg[i] = arg[i] - 'a' + 'A';
-// 			}
-// 			if (arg == "ON")
-// 			{
-// 				_clientTab[fd].setWantsAnsi(true);
-// 				SendFormattedToClient(fd, MT_INFO, "", "", "ANSI colors enabled", GREEN);
-// 			}
-// 			else if (arg == "OFF")
-// 			{
-// 				_clientTab[fd].setWantsAnsi(false);
-// 				SendFormattedToClient(fd, MT_INFO, "", "", "ANSI colors disabled", "");
-// 			}
-// 			else
-// 			{
-// 				SendFormattedToClient(fd, MT_WARN, "", "", "Usage: ANSI ON|OFF", YELLOW);
-// 			}
-// 			break;
-// 		}
-// 		default:
-// 			return (true);
-// 	}
-// 	return (false);
-// }
 
 // TRY TO ADD CHECK COMMANDS FROM Elie
 void	Server::command_join(std::string input, int fd)
 {
-	std::string channel_name = input.substr(5);
-	std::string message;
+	std::string channel_name, message, msg;
+	size_t pos = input.find(' ');
 
-	if (channel_name.find(' ') != std::string::npos)
+	if (pos == std::string::npos || pos+1 >= input.size())
 	{
-		message = "Channel name can't have any space in it.\r\n";
-		SendToClient(fd, message);
+		msg= "Channel name is needed to join a channel.\r\n";
+        SendToClient(fd, msg);
+		return;
 	}
-	else
+
+    channel_name = input.substr(pos+1);
+    if (channel_name.find(' ') != std::string::npos)
+    {
+        SendToClient(fd, "Channel name can't have any space in it.\r\n");
+		return;
+    }
+
+    if (channel_list.find(channel_name) != channel_list.end())
+    {
+        if (channel_list[channel_name].inv_only == true)
+        {
+            if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
+                channel_list[channel_name].members.insert(fd);
+            else
+            {
+                message = channel_name + ": Cannot join channel.\r\n";
+                SendToClient(fd, message);
+            }
+        }
+        else
+            channel_list[channel_name].members.insert(fd);
+		SendToClient(fd, "You joined chanell '"+channel_name+"'\r\n");
+    }
+    else
 	{
-		if (channel_list.find(channel_name) != channel_list.end())
-		{
-			if (channel_list[channel_name].inv_only == true)
-			{
-				if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
-					channel_list[channel_name].members.insert(fd);
-				else
-				{
-					message = channel_name + ": Cannot join channel.\r\n";
-					SendToClient(fd, message);
-				}
-			}
-			else
-				channel_list[channel_name].members.insert(fd);
-		}
-		else
-			newChannel(channel_name, fd);
+        newChannel(channel_name, fd);
+		SendToClient(fd, "You created channel '"+channel_name+"'\r\n");
 	}
 }
 
 void	Server::command_msg(std::string input, int fd)
 {
-	std::string message;
-	std::string channel_name;
-	std::string sender_name;
-	size_t end_name = input.find(' ', 4);
+    std::string message, channel_name, sender_name, cutInput;
+	size_t firstPos, secondPos;
 
-	if (end_name == std::string::npos)
+	firstPos = input.find(' ');
+    if (firstPos == std::string::npos || firstPos+1 >= input.size())
+    {
+        SendToClient(fd, "Enter a target name to send message! \r\n");
+		return;
+    }
+
+	secondPos = input.find(' ', firstPos+1);
+	if(secondPos == std::string::npos || secondPos+1 >= input.size())
 	{
-		message = "Enter a message after the target name\r\n";
-		SendToClient(fd, message);
-	}
-	else
-	{
-		channel_name = input.substr(4, (end_name - 4));
-		if (isClient(channel_name) != -1)
-		{
-			int fdToSend = isClient(channel_name);
-			sender_name = _clientTab[fd].getNickname();
-			message = sender_name + " send to you: " + input.substr(end_name);
-			SendToClient(fdToSend, message);
-		}
-		else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
-		{
-			message = input.substr(end_name);
-			SendToChannel(channel_name, message, fd);
-		}
-		else
-		{
-			message = "Usage: /MSG [client_name or channel_name] [message_to_send]\r\n";
-			SendToClient(fd, message);
-		}
-	}
+        SendToClient(fd, "Enter a message after target ! \r\n");
+		return;
+    }
+
+	channel_name = input.substr(firstPos+1, secondPos-firstPos-1);
+	message = input.substr(secondPos+1);
+	int fdToSend = isClient(channel_name);
+
+    if (fdToSend != -1)
+    {
+        sender_name = _clientTab[fd].getNickname();
+        SendToClient(fdToSend, sender_name + " send to you: " + message +"\r\n");
+    }
+    else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
+    {
+        SendToChannel(channel_name, message, fd);
+    }
+	else if (channel_list.find(channel_name) != channel_list.end() && !isMember(channel_name, fd))
+    {
+        SendToClient(fd, "Can't send message! You didn't join ["+channel_name+"]\r\n");
+    }
+    else
+    {
+        message = "Usage: /MSG [client_name or channel_name] [message_to_send]\r\n";
+        SendToClient(fd, message);
+    }
 }
 
 void	Server::command_nick(std::string input, int fd)
@@ -648,15 +511,20 @@ void	Server::command_nick(std::string input, int fd)
 
 void	Server::command_list(std::string input, int fd)
 {
-	std::string arg = input.substr(5);
-	std::string message = "Usage: LIST [channel, client]\r\n";
+	size_t firstPos = input.find(' ');
+	if (firstPos == std::string::npos || firstPos+1 >= input.size())
+	{
+		SendToClient(fd, "Usage: LIST [channel, client]\r\n");
+		return;
+	}
 
-	if (arg == "channel")
-		SendListChannel(fd);
-	else if (arg == "client")
-		SendListClient(fd);
-	else
-		SendToClient(fd, message);
+    std::string arg = input.substr(firstPos+1);
+    if (arg == "channel")
+        SendListChannel(fd);
+    else if (arg == "client")
+        SendListClient(fd);
+    else
+       SendToClient(fd, "Usage: LIST [channel, client]\r\n");
 }
 
 void	Server::command_info(std::string input, int fd)
@@ -802,127 +670,163 @@ int		Server::defineCommand(std::string command)
 	int i = 0;
 	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "TOPIC", "MODE", "QUIT"};
 
-	while (i < 10)
-	{
-		if (command == list[i])
-			return (i + 1);
-		i++;
-	}
-	return (-1);
+    while (i < 10)
+    {
+        if (command == list[i])
+            return (i);
+        i++;
+    }
+    return (-1);
 }
 
-bool	Server::checkCommands(std::string input, int fd)
+void Server::command_pass(int fd, std::string input, Client& client)
 {
-	// std::map<int, Client>::iterator it = _clientTab.find(fd);
-	std::string channel_name;
-	std::string client_name;
-	std::string message;
-	if (input[0] == '/')
+	if(client.getCurrentInput() == Client::EMPTY)
 	{
-		std::string command;
-		size_t end_command_name = input.find(' ', 1);
-		if (end_command_name == std::string::npos)
-			command = input.substr(1);
-		else
-			command = input.substr(1, (end_command_name - 1));
-		int c = defineCommand(command);
-		switch (c)
+		if (input != "/PASS" && input != "PASS")
+			SendToClient(fd, "Please use command 'PASS' to connect to server!\r\n >");
+		if (input == "/PASS" || input == "PASS")
 		{
-			case 1:
-				command_join(input, fd);
-				break;
-			case 2:
-				command_msg(input, fd);
-				break;
-			case 3:
-				command_nick(input, fd);
-				break;
-			case 4:
-				command_list(input, fd);
-				break;
-			case 5:
-				command_info(input, fd);
-				break;
-			case 6:
-				command_kick(input, fd);
-				break;
-			case 7:
-				command_invite(input, fd);
-				break;
-			// case 8:
-			//     command_topic();
-			//     break;
-			// case 9:
-			//     command_mode();
-			//     break;
-			// case 10:
-			//     command_quit();
-			//     break;
-			default:
-				command_notFound(fd);
+			SendToClient(fd, "Enter the server password:\r\n >");
+			client.setCurrentInput(Client::PASS);
+		}
+	}
+	else if(client.getCurrentInput() == Client::PASS)
+	{
+		if(!client.checkPass(_password, input))
+		{
+			SendToClient(fd, "Wrong password!\r\n");
+			SendToClient(fd, "Enter the server password:\r\n >");
+		}
+		else
+		{
+			client.setAcces(Client::USER_);
+			client.setCurrentInput(Client::EMPTY);
+			SendToClient(fd, "You are connected to server!\r\n");
+			SendToClient(fd, "Use 'USER' or 'NICK' to set user infos!\r\n >");
+		}
+	}
+}
+
+void Server::command_setInfos(int fd, std::string input, Client& client)
+{
+	if(client.getCurrentInput() == Client::EMPTY)
+	{
+		if(input == "USER" || input == "/USER")
+		{
+        	SendToClient(fd, "Enter your username:\r\n >");
+			client.setCurrentInput(Client::USER);
+		}
+		else if (input == "NICK" || input == "/NICK")
+		{
+			SendToClient(fd, "Enter your nickname: (max 9 characters)\r\n >");
+			client.setCurrentInput(Client::NICK);
+		}
+		else
+			SendToClient(fd, "You must use 'USER' or 'NICK' to set user infos first!\r\n >");
+	}
+	else if (client.getCurrentInput() == Client::USER)
+	{
+		if (!client.checkUsername(input))
+        	SendToClient(fd, "Invalid username.\n Please enter valide username:\r\n >");
+		else
+		{
+			client.setCurrentInput(Client::OTHER);
+			client.setUsername(input);
+			client.setNickname(input);
+			client.setAcces(Client::ALL_);
+        	SendToClient(fd, "You can now acces the chat.\nYou can use 'NICK' to set new nickname later.\r\n");
+			std::string announce = _clientTab[fd].getNickname() + " has connected";
+			SendFormattedToAll(fd, MT_JOIN, _clientTab[fd].getNickname(), "", announce, CYAN);
+		}
+	}
+	else if (client.getCurrentInput() == Client:: NICK)
+	{
+		if (!client.checkNickname(input))
+        	SendToClient(fd, "Invalid nickname.\n Please enter valide nickname:\r\n >");
+		else
+		{
+			client.setCurrentInput(Client::OTHER);
+			client.setNickname(input);
+			client.setAcces(Client::ALL_);
+        	SendToClient(fd, "You can now acces the chat.\nYou can use 'USER' to set your username later.\r\n");
+			std::string announce = _clientTab[fd].getNickname() + " has connected";
+			SendFormattedToAll(fd, MT_JOIN, _clientTab[fd].getNickname(), "", announce, CYAN);
 		}
 	}
 	else
-		return (true);
-	return (false);
+		SendToClient(fd, "You must use 'USER' or 'NICK' to set user infos first!\r\n >");
+}
+
+void Server::setUserAcces(int fd, std::string input)
+{
+	Client &client = _clientTab[fd];
+	Client::LEVEL level = client.getAcces();
+
+	switch (level){
+		case 0:
+			command_pass(fd, input, client);
+			break;
+		case 1:
+			command_setInfos(fd, input, client);
+			break;
+		default:
+			SendToClient(fd, "Error: \n >Authentification failed! You can't fully acces the server.\r\n");
+	}
+}
+
+bool    Server::checkCommands(std::string input, int fd)
+{
+	Client &client = _clientTab[fd];
+	if(client.getAcces() != Client::ALL_)
+	{
+		setUserAcces(fd, input);
+		return (false);
+	}
+		
+	if (input[0] != '/')
+		return true;
+
+    std::string channel_name, client_name, message, command;
+	void (Server::*tab[7])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	&Server::command_info, &Server::command_kick, &Server::command_invite};// &Server::command_topic, &Server::command_mode, &Server::command_quit,};
+
+    size_t end_command_name = input.find(' ', 1);
+    if (end_command_name == std::string::npos)
+        command = input.substr(1);
+    else
+        command = input.substr(1, (end_command_name - 1));
+    int c = defineCommand(command);
+
+	if (c == -1)
+		command_notFound(fd);
+	else
+		(this->*tab[c])(input, fd);
+	return false;
+}
+
+
+void Server::displayMessage(int fd, std::string input)
+{
+	std::ostringstream ss;
+
+	std::map<int, Client>::iterator it = _clientTab.find(fd);
+	if (it != _clientTab.end())
+		SendToAll(fd, input);
+	else
+	{
+		ss << "Received from fd " << fd << " " << input;
+		write_msg(ss.str());
+	}
 }
 
 std::string	Server::readMessage(int fd)
 {
 	std::string		input;
-	std::ostringstream	ss;
-	char			buffer[1024];
-	int				n = recv(fd, buffer, sizeof(buffer), 0);
 
-	if (n > 0)
-	{
-		input.append(buffer, n);
-
-		// std::map<int, Client>::iterator it = _clientTab.find(fd);
-		// if (it != _clientTab.end())
-		// {
-		// 	std::string log = it->second.getNickname() + ": " + input;
-		// 	write_msg(log);
-		// }
-		// else
-		// {
-		// 	ss << "Received from fd " << fd << input;
-		// 	write_msg(ss.str());
-		// }
-
-		if (checkCommands(input, fd))
-		{
-			std::map<int, Client>::iterator it = _clientTab.find(fd);
-			if (it != _clientTab.end())
-			{
-				std::string message = it->second.getNickname() + ": " + input;
-				SendToAll(fd, message);
-			}
-			else
-			{
-				ss << "Received from fd " << fd << input;
-				write_msg(ss.str());
-			}
-		}
-	}
-	else if (n == 0)
-	{
-		// peer closed connection
-		input.clear();
-	}
-	else
-	{
-		if (errno == EAGAIN || errno == EWOULDBLOCK)
-		{
-			// no data available right now
-			input.clear();
-		}
-		else
-		{
-			write_msg("recv error");
-			input.clear();
-		}
-	}
+	input = readInput(fd);
+	if (checkCommands(input, fd))
+		displayMessage(fd, input);
 	return (input);
 }
 
@@ -1003,7 +907,7 @@ void	Server::monitor()
 
 void	Server::renderUI()
 {
-	clearScreen();
+	// clearScreen();
 	std::ostringstream ss;
 	ss << BOLD << GREEN << "IRC Server" << DEFAULT << " - port: " << _port;
 	write_msg(ss.str());

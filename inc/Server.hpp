@@ -34,10 +34,12 @@ class Server
 		Server(int port, std::string pass);
 		~Server();
 
+		
 		void	bindSocket();
 		int		acceptClient();
 		void	connectClient();
 		void	disconnectClient(int x);
+		void	setUserAcces(int fd, std::string input);
 		void	monitor();
 
 		void	newChannel(std::string name, int fd);
@@ -74,11 +76,16 @@ class Server
 		// void    command_mode(std::string input, int fd);
 		// void    command_quit(std::string input, int fd);
 		// void    command_helpbot(std::string input, int fd);
+		void    command_pass(int fd, std::string input, Client& client);
 		void    command_notFound(int fd);
+		void    command_setInfos(int fd, std::string input, Client& client);
+	
+
 		
-		int		defineCommand(std::string command);
-		bool	checkCommands(std::string input, int fd);
 		std::string readMessage(int fd);
+		int			defineCommand(std::string command);
+		bool		checkCommands(std::string input, int fd);
+		void 		displayMessage(int fd, std::string input);
 
 		/* Server-side CLI/TUI rendering */
 		void	renderUI();
@@ -87,6 +94,7 @@ class Server
 		int	getPort();
 		int	getFd();
 
+		
 	private:
 		int	_port;
 		int	_serverFd;
