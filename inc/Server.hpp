@@ -34,6 +34,15 @@ class Server
 		Server(int port, std::string pass);
 		~Server();
 
+		enum INPUT
+		{
+			EMPTY = -1,
+			PASS = 0,
+			USER = 1,
+			NICK = 2,
+			OTHER = 3
+		};
+
 		void	bindSocket();
 		int		acceptClient();
 		void	connectClient();
@@ -75,6 +84,12 @@ class Server
 		// void    command_quit(std::string input, int fd);
 		// void    command_helpbot(std::string input, int fd);
 		void    command_notFound(int fd);
+
+		//###########
+		void	setUserAcces(int fd, std::string input);
+		void    command_pass(int fd, std::string input, Client& client);
+		void    command_setInfos(int fd, std::string input, Client& client);
+		//##########
 		
 		int		defineCommand(std::string command);
 		bool	checkCommands(std::string input, int fd);
@@ -88,6 +103,7 @@ class Server
 		int	getPort();
 		int	getFd();
 
+		
 	private:
 		int	_port;
 		int	_serverFd;
@@ -96,6 +112,7 @@ class Server
 		std::vector<pollfd>	_fds;
 		std::map<int, Client>	_clientTab;
 		std::map<std::string, channel>	channel_list;
+		INPUT _currentInput;
 
 		/* set/unset POLLOUT on pollfd for a given fd */
 		void	setPollOut(int fd, bool enable);
