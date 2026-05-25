@@ -7,7 +7,6 @@ Client::Client()
 	_wantsAnsi = true;
     _acces = PASS_;
 	_currentInput = EMPTY;
-
 }
 
 Client::Client(int idx, int clientFd)

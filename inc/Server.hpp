@@ -39,6 +39,7 @@ class Server
 		int		acceptClient();
 		void	connectClient();
 		void	disconnectClient(int x);
+		void	shutdownServer();
 		void	setUserAcces(int fd, std::string input);
 		void	monitor();
 
@@ -74,7 +75,7 @@ class Server
 		void    command_invite(std::string input, int fd);
 		// void    command_topic(std::string input, int fd);
 		// void    command_mode(std::string input, int fd);
-		// void    command_quit(std::string input, int fd);
+		void    command_quit(std::string input, int fd);
 		// void    command_helpbot(std::string input, int fd);
 		void    command_pass(int fd, std::string input, Client& client);
 		void    command_notFound(int fd);
@@ -103,6 +104,7 @@ class Server
 		std::vector<pollfd>	_fds;
 		std::map<int, Client>	_clientTab;
 		std::map<std::string, channel>	channel_list;
+		bool		_server_sigint;
 
 		/* set/unset POLLOUT on pollfd for a given fd */
 		void	setPollOut(int fd, bool enable);

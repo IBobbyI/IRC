@@ -8,6 +8,7 @@
 
 Server::Server(int port, std::string pass)
 {
+	_server_sigint = false;
 	_port = port;
 	_password = pass;
 	_idxFd = 1;
@@ -91,6 +92,29 @@ void	Server::disconnectClient(int x)
 	_fds.pop_back();
 	write_msg(nick +" disconnected.");
 	_idxFd--;
+}
+
+void	Server::shutdownServer()
+{
+	// Message to say "SERVER IS CLOSING"
+
+	// Close all clients and clear _clientTab
+	for (size_t i = 1; i < _fds.size(); i++)
+	{
+		shutdown(_fds[i].fd, SHUT_RDWR);
+		close(_fds[i].fd);
+	}
+	_clientTab.clear();
+
+	// Close ServerFD and clear _fds
+	if (!_fds.empty())
+	{
+		shutdown(_fds[0].fd, SHUT_RDWR);
+		close(_fds[0].fd);
+	}
+	_fds.clear();
+
+	channel_list.clear();
 }
 
 void	Server::connectClient()
@@ -702,9 +726,27 @@ void	Server::command_invite(std::string input, int fd)
 // {
 // }
 
-// void    Server::command_quit(std::string input, int fd)
-// {
-// }
+void    Server::command_quit(std::string input, int fd)
+{
+	size_t	i = 0;
+	bool	s = false;
+	int		fdToClose = fd;
+	if (input.find(' ') != std::string::npos)
+	{
+		SendToClient(fd, "Usage: QUIT\r\n");
+		return;
+	}
+
+	while (i < _fds.size() && s == false)
+	{
+		if (_fds[i].fd == fdToClose)
+		{
+			s = true;
+			disconnectClient(i);
+		}
+		i++;
+	}
+}
 
 // void    Server::command_helpbot(std::string input, int fd)
 // {
@@ -719,7 +761,7 @@ void	Server::command_notFound(int fd)
 int		Server::defineCommand(std::string command)
 {
 	int i = 0;
-	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "TOPIC", "MODE", "QUIT"};
+	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT"}; // "TOPIC", "MODE",
 
     while (i < 10)
     {
@@ -839,8 +881,8 @@ bool    Server::checkCommands(std::string input, int fd)
 		return true;
 
     std::string channel_name, client_name, message, command;
-	void (Server::*tab[7])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
-	&Server::command_info, &Server::command_kick, &Server::command_invite};// &Server::command_topic, &Server::command_mode, &Server::command_quit,};
+	void (Server::*tab[8])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit};// &Server::command_topic, &Server::command_mode,};
 
     size_t end_command_name = input.find(' ', 1);
     if (end_command_name == std::string::npos)
@@ -907,7 +949,6 @@ void	Server::monitor()
 			if(_fds[x].revents & POLLIN)
 			{
 				std::string input = readMessage(_fds[x].fd);
-				// Replace readInput by readMessage
 				if (input.empty()){
 					this->disconnectClient(x);
 					x--;
@@ -954,6 +995,7 @@ void	Server::monitor()
 		}
 		this->renderUI();
 	}
+	shutdownServer();
 }
 
 void	Server::renderUI()
