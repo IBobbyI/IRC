@@ -491,7 +491,7 @@ void	Server::command_msg(std::string input, int fd)
 	secondPos = input.find(' ', firstPos+1);
 	if(secondPos == std::string::npos || secondPos+1 >= input.size())
 	{
-        SendToClient(fd, "Enter a message after target ! \r\n");
+        SendToClient(fd, "Usage: /MSG [client_name or channel_name] [message_to_send]\r\n");
 		return;
     }
 
@@ -499,10 +499,17 @@ void	Server::command_msg(std::string input, int fd)
 	message = input.substr(secondPos+1);
 	int fdToSend = isClient(channel_name);
 
-    if (fdToSend != -1)
+	if (fdToSend == -1)
+		SendToClient(fd, "Client doesn't exist.\r\n");
+    else if (fdToSend != -1)
     {
-        sender_name = _clientTab[fd].getNickname();
-        SendToClient(fdToSend, sender_name + " send to you: " + message +"\r\n");
+		if(fdToSend == fd)
+        	SendToClient(fd, "You can't send a message to yourself.\r\n");
+		else
+		{
+			sender_name = _clientTab[fd].getNickname();
+        	SendToClient(fdToSend, sender_name + " send to you: " + message +"\r\n");
+		}
     }
     else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
     {
