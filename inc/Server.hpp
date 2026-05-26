@@ -87,6 +87,7 @@ class Server
 		int			defineCommand(std::string command);
 		bool		checkCommands(std::string input, int fd);
 		void 		displayMessage(int fd, std::string input);
+		void		accessChat(Client& client, int fd);
 
 		/* Server-side CLI/TUI rendering */
 		void	renderUI();

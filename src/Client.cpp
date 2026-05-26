@@ -164,56 +164,6 @@ void	Client::connexionMessage()
 
     SendToSelf(":: Accessing the server ::\r\n\n");
     SendToSelf("To fully connect use 'PASS' to enter password.\r\n >");
-
-
-	// Users can't have the same username
-    // Users can't have the same nickname
-    // Add password verification first
-    // Username trunc at 9 char when printed.
-    // Nickname max 9 characters
-    // std::string                authorizedChars = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-[]\\^{}_";
-    // std::string                startWith = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-	// std::string message = "Hello, welcome there.\n\n";
-    // SendToSelf(message);
-
-    // message = "Enter the server passord's !\n   >";
-    // SendToSelf(message);
-    // (void)origin;
-    // if(getAcces() == PASS)
-    // {
-    //     SendToSelf("Enter the server passord's !\n>>");
-    // }
-    // std::string pass = readInput(_clientFd);
-    // if (!checkPass(origin, pass))
-    // {
-    //     message = "Wrong passord, bye bye !\n";
-    //     SendToSelf(message);
-    //     // NEED TO DISCONNECT THE CLIENT PROPERLY
-    // }
-
-    // message = "Enter your username !\n   >";
-    // SendToSelf(message);
-    // _userName = readInput(_clientFd);   
-    // if (!checkUsername(_userName))
-    // {
-    //     message = "Invalid character in username, bye bye !\n";
-    //     SendToSelf(message);
-    //     // NEED TO DISCONNECT THE CLIENT PROPERLY
-    // }
-
-    // message = "\nGreat !\nYou can now enter a nickname (max 9 characters)\n   >";
-    // SendToSelf(message);
-    // _nickName = readInput(_clientFd);
-    // if (!checkNickname(_nickName))
-    // {
-    //     message = "Invalid nickname, bye bye !\n";
-    //     SendToSelf(message);
-    //     // NEED TO DISCONNECT THE CLIENT PROPERLY
-    // }
-
-    // message = "Welcome " + _nickName + " \n\n";
-    // SendToSelf(message);
 }
 
 void	Client::appendOut(const std::string &s)

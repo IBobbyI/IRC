@@ -672,52 +672,6 @@ void	Server::command_invite(std::string input, int fd)
 }
 
 
-
-// void	Server::command_invite(std::string input, int fd)
-// {
-// 	std::string message, channel_name, client_name;
-
-// 	size_t end_client_name = input.find(' ', 7);
-// 	if (end_client_name == std::string::npos || )
-// 	{
-// 		message = "Usage: /INVITE [client_name] [channel_name]\r\n";
-// 		SendToClient(fd, message);
-// 	}
-// 	else
-// 	{
-// 		channel_name = input.substr(end_client_name);
-// 		client_name = input.substr(7, (end_client_name - 7));
-// 		if (channel_list.find(channel_name) != channel_list.end())
-// 		{
-// 			if (isOperator(channel_name, fd) && channel_list[channel_name].inv_only == true)
-// 			{
-// 				int fdToAdd = isClient(client_name);
-// 				if (fdToAdd != -1 && !isMember(channel_name, fdToAdd))
-// 				{
-// 					channel_list[channel_name].invite_list.insert(fdToAdd);
-// 					message = "You have beed invited to " + channel_name + ".\r\n";
-// 					SendToClient(fdToAdd, message);
-// 				}
-// 				else
-// 				{
-// 					message = "Wrong Client name\r\n";
-// 					SendToClient(fd, message);
-// 				}
-// 			}
-// 			else
-// 			{
-// 				message = "You have to be an operator to use the INVITE command\r\n";
-// 				SendToClient(fd, message);
-// 			}
-// 		}
-// 		else
-// 		{
-// 			message = "Channel not find\r\n";
-// 			SendToClient(fd, message);
-// 		}
-// 	}
-// }
-
 // void    Server::command_topic(std::string input, int fd)
 // {
 // }
@@ -796,27 +750,46 @@ void Server::command_pass(int fd, std::string input, Client& client)
 			client.setAcces(Client::USER_);
 			client.setCurrentInput(Client::EMPTY);
 			SendToClient(fd, "You are connected to server!\r\n");
-			SendToClient(fd, "Use 'USER' or 'NICK' to set user infos!\r\n >");
+			SendToClient(fd, "Use 'USER' and 'NICK' to set user infos!\r\n >");
 		}
 	}
 }
 
+void Server::accessChat(Client& client, int fd)
+{
+	client.setCurrentInput(Client::OTHER);
+	client.setAcces(Client::ALL_);
+	SendToClient(fd, "You can now acces the chat.\nYou can use 'NICK' to change your nickname later.\r\n");
+	std::string announce = _clientTab[fd].getNickname() + " has connected";
+	SendFormattedToAll(fd, MT_JOIN, _clientTab[fd].getNickname(), "", announce, CYAN);
+}
+
 void Server::command_setInfos(int fd, std::string input, Client& client)
 {
-	if(client.getCurrentInput() == Client::EMPTY)
+	if(client.getCurrentInput() == Client::EMPTY || client.getCurrentInput() == Client::OTHER)
 	{
 		if(input == "USER" || input == "/USER")
 		{
-        	SendToClient(fd, "Enter your username:\r\n >");
-			client.setCurrentInput(Client::USER);
+			if(!client.getUsername().empty())
+				SendToClient(fd, "Username already set. You can't change your username.\r\nUse 'NICK' to set user nickname!\r\n >");
+			else
+			{
+				SendToClient(fd, "Enter your username:\r\n >");
+				client.setCurrentInput(Client::USER);
+			}
 		}
 		else if (input == "NICK" || input == "/NICK")
 		{
-			SendToClient(fd, "Enter your nickname: (max 9 characters)\r\n >");
-			client.setCurrentInput(Client::NICK);
+			if(client.getCurrentInput() == Client::OTHER)
+				SendToClient(fd, "Nickname already set! You have tou use 'USER' to set username.\r\n >");
+			else
+			{
+				SendToClient(fd, "Enter your nickname: (max 9 characters)\r\n >");
+				client.setCurrentInput(Client::NICK);
+			}
 		}
 		else
-			SendToClient(fd, "You must use 'USER' or 'NICK' to set user infos first!\r\n >");
+			SendToClient(fd, "You must use 'USER' and 'NICK' to set user infos first!\r\n >");
 	}
 	else if (client.getCurrentInput() == Client::USER)
 	{
@@ -824,31 +797,34 @@ void Server::command_setInfos(int fd, std::string input, Client& client)
         	SendToClient(fd, "Invalid username.\n Please enter valide username:\r\n >");
 		else
 		{
-			client.setCurrentInput(Client::OTHER);
 			client.setUsername(input);
-			client.setNickname(input);
-			client.setAcces(Client::ALL_);
-        	SendToClient(fd, "You can now acces the chat.\nYou can use 'NICK' to set new nickname later.\r\n");
-			std::string announce = _clientTab[fd].getNickname() + " has connected";
-			SendFormattedToAll(fd, MT_JOIN, _clientTab[fd].getNickname(), "", announce, CYAN);
+			if(!client.getNickname().empty())
+				accessChat(client, fd);
+			else
+			{
+				client.setCurrentInput(Client::EMPTY);
+				SendToClient(fd, "Username set! You have to use 'NCIK' to set user nickanme now.\r\n >");
+			}	
 		}
 	}
-	else if (client.getCurrentInput() == Client:: NICK)
+	else if (client.getCurrentInput() == Client::NICK)
 	{
 		if (!client.checkNickname(input))
         	SendToClient(fd, "Invalid nickname.\n Please enter valide nickname:\r\n >");
 		else
 		{
-			client.setCurrentInput(Client::OTHER);
 			client.setNickname(input);
-			client.setAcces(Client::ALL_);
-        	SendToClient(fd, "You can now acces the chat.\nYou can use 'USER' to set your username later.\r\n");
-			std::string announce = _clientTab[fd].getNickname() + " has connected";
-			SendFormattedToAll(fd, MT_JOIN, _clientTab[fd].getNickname(), "", announce, CYAN);
+			if(!client.getUsername().empty())
+				accessChat(client,fd);
+			else
+			{
+				client.setCurrentInput(Client::OTHER);
+        		SendToClient(fd, "Nickname set! You have to use 'USER' to set username now.\r\n >");
+			}
 		}
 	}
 	else
-		SendToClient(fd, "You must use 'USER' or 'NICK' to set user infos first!\r\n >");
+		SendToClient(fd, "You must use 'USER' and 'NICK' to set user infos first!\r\n >");
 }
 
 void Server::setUserAcces(int fd, std::string input)
