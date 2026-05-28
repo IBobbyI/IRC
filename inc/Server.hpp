@@ -88,6 +88,9 @@ class Server
 		bool		checkCommands(std::string input, int fd);
 		void 		displayMessage(int fd, std::string input);
 		void		accessChat(Client& client, int fd);
+		static void	handle_sigint(int sig);
+		void		SendSDMessage(std::string message);
+
 
 		/* Server-side CLI/TUI rendering */
 		void	renderUI();
@@ -105,7 +108,6 @@ class Server
 		std::vector<pollfd>	_fds;
 		std::map<int, Client>	_clientTab;
 		std::map<std::string, channel>	channel_list;
-		bool		_server_sigint;
 
 		/* set/unset POLLOUT on pollfd for a given fd */
 		void	setPollOut(int fd, bool enable);

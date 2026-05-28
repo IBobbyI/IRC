@@ -12,6 +12,7 @@
 #include <arpa/inet.h>  //hton
 #include <poll.h>
 #include <bits/stdc++.h> // strtol
+#include <csignal>		// Signal handler
 
 # define RED		(std::string)"\033[31m"
 # define BLUE		(std::string)"\033[34m"

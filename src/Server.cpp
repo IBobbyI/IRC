@@ -5,6 +5,8 @@
 
 #include "Server.hpp"
 #include "Utils.hpp"
+volatile sig_atomic_t _server_sigint = 0;
+
 
 Server::Server(int port, std::string pass)
 {
@@ -94,9 +96,20 @@ void	Server::disconnectClient(int x)
 	_idxFd--;
 }
 
+void	Server::SendSDMessage(std::string message)
+{
+	std::map<int, Client>::iterator it = _clientTab.begin();
+	while (it != _clientTab.end())
+	{
+		SendToClient(it->first, message);
+		it++;
+	}
+}
+
 void	Server::shutdownServer()
 {
 	// Message to say "SERVER IS CLOSING"
+	SendSDMessage("Server is closing ! Bye bye o7\n(Press enter to leave)\r\n");
 
 	// Close all clients and clear _clientTab
 	for (size_t i = 1; i < _fds.size(); i++)
@@ -703,6 +716,7 @@ void    Server::command_quit(std::string input, int fd)
 		if (_fds[i].fd == fdToClose)
 		{
 			s = true;
+			SendToClient(fd, "Press Enter to quit.\r\n");
 			disconnectClient(i);
 		}
 		i++;
@@ -862,6 +876,8 @@ bool    Server::checkCommands(std::string input, int fd)
 		
 	if (input[0] != '/')
 		return true;
+	else if (input.size() == 1)
+		return (false);
 
     std::string channel_name, client_name, message, command;
 	void (Server::*tab[8])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
@@ -911,7 +927,9 @@ std::string	Server::readMessage(int fd)
 
 void	Server::monitor()
 {
-	while(1)
+	std::signal(SIGINT, handle_sigint);
+
+	while(_server_sigint == 0)
 	{
 		int ret = poll(_fds.data(), static_cast<nfds_t>(_fds.size()), 1000);
 		if (ret == -1)
@@ -1017,4 +1035,10 @@ void	Server::setPollOut(int fd, bool enable)
 			break;
 		}
 	}
+}
+
+void	Server::handle_sigint(int sig)
+{
+	(void)sig;
+	_server_sigint = 1;
 }
