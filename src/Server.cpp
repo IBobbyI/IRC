@@ -445,6 +445,39 @@ std::string Server::getChannelInfo(std::string name)
 	return (message);
 }
 
+std::string	Server::getHelperMessage(int c)
+{
+
+	switch (c):
+	{
+		case -1:
+			return ("Hey ! The command you're search does not exists, here is a list of all usable commands:.\n[JOIN, MSG, NICK, LIST, INFO, KICK, INVITE, QUIT, HELPBOT, TOPIC, MODE]\r\n";);
+		case 0:		// JOIN
+			return ("The JOIN command is used to join or create channels, depends is it already exists or not. If you try to create a new channel, take note that its name cannot contain any space type\nCommon usage: /JOIN [channel_name]\r\n");
+		case 1:		// MSG
+			return ("The MSG command is used to send a private message either to a specified client or a whole channel! Note that if you're not a member of a channel you can't send message in it.\n*And Remember, don't be mean c:*\nCommon usage: /MSG [Channel_name or Client_name] [message]\r\n");
+		case 2:		// NICK
+			return ("The NICK command allows you to change your nickname! Remember that there is somme rules around your nickname:\n - It cannot contain more than 9 characters;\n - It have to start with a letter, capital or not;\n - It can only contain authorized characters, numbers, letters and some specified special characters : -[]\\^{}_\nCommon usage: /NICK [new_nickname]\r\n");
+		case 3:		// LIST
+			return ("The LIST command will show you the list of the connected user or channel that are existing in the server.\nCommon usage: /LIST [channel, client]\r\n");
+		case 4:		// INFO
+			return ("The INFO command will give you all the public information about a client or a channel. Public informations about a client are their username and nickname. Meanwhile public informations about a channel will be a list of its members, operators and invited client.\nCommon usage: /INFO [Channel_name or Client_name]\r\n");
+		case 5:		// KICK
+			return ("");
+		case 6:		// INVITE
+			return ("");
+		case 7:		// QUIT
+			return ("");
+		case 8:		// HELPBOT
+			return ("");
+		case 9:		// TOPIC
+			return ("");
+		case 10:	// MODE
+			return ("");
+		default:
+			return ("(NULL)\r\n");
+	}
+}
 
 // TRY TO ADD CHECK COMMANDS FROM Elie
 void	Server::command_join(std::string input, int fd)
@@ -723,9 +756,32 @@ void    Server::command_quit(std::string input, int fd)
 	}
 }
 
-// void    Server::command_helpbot(std::string input, int fd)
-// {
-// }
+void    Server::command_helpbot(std::string input, int fd)
+{
+	// Hey message / Ask wich commands the client need precision
+
+	// Wait for an answer from the Client {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "HELPBOT"} // "TOPIC", "MODE",
+
+	// Send a helpful commentary wich depends on each function client is asking about.
+	// Send an error if command is not recognize
+
+	std::string message;
+	size_t firstPos = input.find(' ');
+
+	if (firstPos == std::string::npos)
+	{
+		message = "Hey ! Just type /HELPBOT [command_name] and i will tell you how to use this command !\r\n";
+		SendToClient(fd, message);
+	}
+	else
+	{
+		std::string command = input.subtstr(firstPos + 1);
+		int	c = defineCommand(command);
+
+		message = getHelperMessage(c);
+		SendToClient(fd, message);
+	}
+}
 
 void	Server::command_notFound(int fd)
 {
@@ -736,9 +792,9 @@ void	Server::command_notFound(int fd)
 int		Server::defineCommand(std::string command)
 {
 	int i = 0;
-	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT"}; // "TOPIC", "MODE",
+	std::string list[9] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "HELPBOT"}; // "TOPIC", "MODE",
 
-    while (i < 10)
+    while (i < 9)
     {
         if (command == list[i])
             return (i);
@@ -880,8 +936,8 @@ bool    Server::checkCommands(std::string input, int fd)
 		return (false);
 
     std::string channel_name, client_name, message, command;
-	void (Server::*tab[8])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
-	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit};// &Server::command_topic, &Server::command_mode,};
+	void (Server::*tab[9])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_helpbot};// &Server::command_topic, &Server::command_mode,};
 
     size_t end_command_name = input.find(' ', 1);
     if (end_command_name == std::string::npos)
