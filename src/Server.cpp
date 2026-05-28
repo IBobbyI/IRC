@@ -453,25 +453,25 @@ std::string	Server::getHelperMessage(int c)
 		case -1:
 			return ("Hey ! The command you're search does not exists, here is a list of all usable commands:.\n[JOIN, MSG, NICK, LIST, INFO, KICK, INVITE, QUIT, HELPBOT, TOPIC, MODE]\r\n";);
 		case 0:		// JOIN
-			return ("The JOIN command is used to join or create channels, depends is it already exists or not. If you try to create a new channel, take note that its name cannot contain any space type\nCommon usage: /JOIN [channel_name]\r\n");
+			return ("The JOIN command is used to join or create channels, depends is it already exists or not. If you try to create a new channel, take note that its name cannot contain any space type\nUsage: /JOIN [channel_name]\r\n");
 		case 1:		// MSG
-			return ("The MSG command is used to send a private message either to a specified client or a whole channel! Note that if you're not a member of a channel you can't send message in it.\n*And Remember, don't be mean c:*\nCommon usage: /MSG [Channel_name or Client_name] [message]\r\n");
+			return ("The MSG command is used to send a private message either to a specified client or a whole channel! Note that if you're not a member of a channel you can't send message in it.\n*And Remember, don't be mean c:*\nUsage: /MSG [Channel_name or Client_name] [message]\r\n");
 		case 2:		// NICK
-			return ("The NICK command allows you to change your nickname! Remember that there is somme rules around your nickname:\n - It cannot contain more than 9 characters;\n - It have to start with a letter, capital or not;\n - It can only contain authorized characters, numbers, letters and some specified special characters : -[]\\^{}_\nCommon usage: /NICK [new_nickname]\r\n");
+			return ("The NICK command allows you to change your nickname! Remember that there is somme rules around your nickname:\n - It cannot contain more than 9 characters;\n - It have to start with a letter, capital or not;\n - It can only contain authorized characters, numbers, letters and some specified special characters : -[]\\^{}_\nUsage: /NICK [new_nickname]\r\n");
 		case 3:		// LIST
-			return ("The LIST command will show you the list of the connected user or channel that are existing in the server.\nCommon usage: /LIST [channel, client]\r\n");
+			return ("The LIST command will show you the list of the connected user or channel that are existing in the server.\nUsage: /LIST [channel, client]\r\n");
 		case 4:		// INFO
-			return ("The INFO command will give you all the public information about a client or a channel. Public informations about a client are their username and nickname. Meanwhile public informations about a channel will be a list of its members, operators and invited client.\nCommon usage: /INFO [Channel_name or Client_name]\r\n");
+			return ("The INFO command will give you all the public information about a client or a channel. Public informations about a client are their username and nickname. Meanwhile public informations about a channel will be a list of its members, operators and invited client.\nUsage: /INFO [Channel_name or Client_name]\r\n");
 		case 5:		// KICK
-			return ("");
+			return ("The KICK command will be available only if you are operators on a channel. It will kick out a specified client from a specified channel.\nUsage: /KICK [client_name] [channel_name]\r\n");
 		case 6:		// INVITE
-			return ("");
+			return ("The INVITE command will be available only if you are operators on a channel. It will put a client on the invite list of a channel, this will give they the right to join it with the /JOIN command. Only works if the invite mode is set on the channel.\nUsage: /INVITE [client_name] [channel_name]\r\n");
 		case 7:		// QUIT
-			return ("");
+			return ("The QUIT command is used to leave the server!\nUsage: /QUIT\r\n");
 		case 8:		// HELPBOT
-			return ("");
+			return ("Helloooo, I am your helpbot! I will tell you how to use any commands on this server! If you want a list of all available command, just type /HELPBOT COMMANDS!\nUsage: /HELPBOT [Command_name]\r\n");
 		case 9:		// TOPIC
-			return ("");
+			return ("The TOPIC command will be available only if you are operators on a channel. It is used to change the topic of a channel, only if the Topic mdoe is set on.\nUsage: /TOPIC [Topic]\r\n");
 		case 10:	// MODE
 			return ("");
 		default:
@@ -637,20 +637,20 @@ void	Server::command_info(std::string input, int fd)
 
 void	Server::command_kick(std::string input, int fd)
 {
-	size_t end_channel_name = input.find(' ', 5);
+	size_t end_client_name = input.find(' ', 5);
 	std::string message;
 	std::string channel_name;
 	std::string client_name;
 
-	if (end_channel_name == std::string::npos)
+	if (end_client_name == std::string::npos)
 	{
-		message = "Usage: /KICK [channel_name] [client_to_kick]\r\n";
+		message = "Usage: /KICK [client_to_kick] [channel_name]\r\n";
 		SendToClient(fd, message);
 	}
 	else
 	{
-		channel_name = input.substr(5, (end_channel_name - 5));
-		client_name = input.substr(end_channel_name);
+		client_name = input.substr(5, (end_client_name - 5));
+		channel_name = input.substr(end_client_name);
 		if (channel_list.find(channel_name) != channel_list.end())
 		{
 			if (isOperator(channel_name, fd))
@@ -681,7 +681,6 @@ void	Server::command_kick(std::string input, int fd)
 		}
 	}
 }
-
 
 void	Server::command_invite(std::string input, int fd)
 {
