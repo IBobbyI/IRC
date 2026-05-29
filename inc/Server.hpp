@@ -63,6 +63,7 @@ class Server
 		std::string getChannelOperators(std::string name);
 		std::string getChannelInvited(std::string name);
 		std::string getChannelInfo(std::string name);
+		std::string	getHelperMessage(int c);
 		void	changeNickname(int fd, std::string name);
 
 		// ALL COMMANDS FUNCTIONS
@@ -76,7 +77,7 @@ class Server
 		// void    command_topic(std::string input, int fd);
 		// void    command_mode(std::string input, int fd);
 		void    command_quit(std::string input, int fd);
-		// void    command_helpbot(std::string input, int fd);
+		void    command_helpbot(std::string input, int fd);
 		void    command_pass(int fd, std::string input, Client& client);
 		void    command_notFound(int fd);
 		void    command_setInfos(int fd, std::string input, Client& client);
