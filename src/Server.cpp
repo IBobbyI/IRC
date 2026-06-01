@@ -695,50 +695,39 @@ void	Server::command_info(std::string input, int fd)
 
 void	Server::command_kick(std::string input, int fd)
 {
-	size_t end_client_name = input.find(' ', 6);
-	std::string message;
-	std::string channel_name;
-	std::string client_name;
+	size_t pos1, pos2;
+	std::string channel_name, client_name;
 
-	if (end_client_name == std::string::npos)
+	pos1 = input.find(' ');
+	pos2 = input.find(' ', pos1+1);
+	if (pos2 == std::string::npos || pos2+1 > input.size() || input.find(' ', pos2+1) != std::string::npos)
 	{
-		message = "Usage: /KICK [client_to_kick] [channel_name]\r\n";
-		SendToClient(fd, message);
+		SendToClient(fd, "Usage: /KICK [client_to_kick] [channel_name]\r\n");
+		return;
 	}
-	else
+	
+	client_name = input.substr(pos1+1, pos2-pos1-1);
+	channel_name = input.substr(pos2+1);
+	if (channel_list.find(channel_name) != channel_list.end())
 	{
-		client_name = input.substr(5, (end_client_name - 5));
-		channel_name = input.substr(end_client_name);
-		if (channel_list.find(channel_name) != channel_list.end())
+		if (isOperator(channel_name, fd))
 		{
-			if (isOperator(channel_name, fd))
+			int fdToKick = isClient(client_name);
+			if (fdToKick != -1 && isMember(channel_name, fdToKick))
 			{
-				int fdToKick = isClient(client_name);
-				if (fdToKick != -1 && isMember(channel_name, fdToKick))
-				{
-					channel_list[channel_name].members.erase(fdToKick);
-					message = "You have been kicked from " + channel_name + " \r\n";
-					SendToClient(fdToKick, message);
-				}
-				else
-				{
-					message = "Wrong Client name\r\n";
-					SendToClient(fd, message);
-				}
+				channel_list[channel_name].members.erase(fdToKick);
+				SendToClient(fdToKick, "You have been kicked from " + channel_name + " \r\n");
 			}
 			else
-			{
-				message = "You have to be an operator to use the KICK command\r\n";
-				SendToClient(fd, message);
-			}
+				SendToClient(fd, "Wrong Client name\r\n");
 		}
 		else
-		{
-			message = "Channel not find\r\n";
-			SendToClient(fd, message);
-		}
+			SendToClient(fd, "You have to be an operator to use the KICK command\r\n");
 	}
+	else
+		SendToClient(fd, "Channel not found\r\n");
 }
+
 
 void	Server::command_invite(std::string input, int fd)
 {
