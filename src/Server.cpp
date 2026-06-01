@@ -683,9 +683,59 @@ void	Server::command_invite(std::string input, int fd)
 // {
 // }
 
-// void    Server::command_mode(std::string input, int fd)
-// {
-// }
+void Server::commande_mode_help()
+{
+	SendToClient(fd, "Help for command 'MODE'\n  ===================  \n");
+	SendToClient(fd, "/MODE [channel_name] [(+/-) i, t, k, o, l]\n");
+	SendToClient(fd, "/MODE [channel_name] +i: activate invite only\n");
+	SendToClient(fd, "/MODE [channel_name] -i: deactivate invite only\n");
+	SendToClient(fd, "/MODE [channel_name] +k [pwd]: activate password with [pwd] as password\n");
+	SendToClient(fd, "/MODE [channel_name] -k [pwd]: deactivate password\n");
+	SendToClient(fd, "/MODE [channel_name] +l [n]: activate users limit with max=[n]\n");
+	SendToClient(fd, "/MODE [channel_name] -l : deactivate user limit\n");
+	SendToClient(fd, "/MODE [channel_name] +o [name] : give operator right to [name]\n");
+	SendToClient(fd, "/MODE [channel_name] -o [name] : remove operator right from [name]\n");
+	SendToClient(fd, "/MODE [channel_name] +t : only operator can change topic\n");
+	SendToClient(fd, "/MODE [channel_name] -t : evryone can change topic\n\r\n");
+}
+
+
+void    Server::command_mode(std::string input, int fd)
+{
+	size_t pos1, pos2;
+	std::string channel_name, opt, opt_list;
+
+	opt_list= "itkol";
+	pos1 = input.find(' ');
+	pos2 = input.find(' ', pos1+1);
+	if(pos2 == std::string::npos || pos2+1 >= input.size())
+	{
+		SendToClient(fd, "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]");
+		return;
+	}
+
+	channel_name = input.substr(pos1+1, pos2-pos1-1);
+	opt = input.substr(pos2+1);
+	if (opt == "help")
+		commande_mode_help();
+	else if (opt.size() != 2)
+		SendToClient(fd, "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]");
+	else
+	{
+		std::string sign = opt[0];
+		if(sign != "+" && sign != "-")
+			SendToClient(fd, "Wrong command option!\r\n");
+		else if (opt_list.find(opt) == std::string::npos)
+			SendToClient(fd, "Wrong command option!\r\n");
+		else
+		{
+			if(sign == "+ " && (opt == "k" || opt == "o" || option == "l") && (input.find(' ', pos2+1) == std::string::npos || input.find(' ', pos2+1) >= input.size()))
+				SendToClient(fd, "Wrong command option!\r\n");
+			else
+		}
+	}
+
+}
 
 void    Server::command_quit(std::string input, int fd)
 {
@@ -722,7 +772,7 @@ void	Server::command_notFound(int fd)
 int		Server::defineCommand(std::string command)
 {
 	int i = 0;
-	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT"}; // "TOPIC", "MODE",
+	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE"}; // "TOPIC",
 
     while (i < 10)
     {
@@ -864,8 +914,8 @@ bool    Server::checkCommands(std::string input, int fd)
 		return true;
 
     std::string channel_name, client_name, message, command;
-	void (Server::*tab[8])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
-	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit};// &Server::command_topic, &Server::command_mode,};
+	void (Server::*tab[9])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode};// &Server::command_topic, ,};
 
     size_t end_command_name = input.find(' ', 1);
     if (end_command_name == std::string::npos)
