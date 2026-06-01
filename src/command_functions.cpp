@@ -1,0 +1,316 @@
+#include "Server.hpp"
+
+int		Server::defineCommand(std::string command)
+{
+	int i = 0;
+	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT"}; // "TOPIC",
+
+    while (i < 9)
+    {
+        if (command == list[i])
+            return (i);
+        i++;
+    }
+    return (-1);
+}
+
+bool    Server::checkCommands(std::string input, int fd)
+{
+	Client &client = _clientTab[fd];
+	if(client.getAcces() != Client::ALL_)
+	{
+		setUserAcces(fd, input);
+		return (false);
+	}
+		
+	if (input[0] != '/')
+		return true;
+	else if (input.size() == 1)
+		return (false);
+
+    std::string channel_name, client_name, message, command;
+	void (Server::*tab[10])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot};// &Server::command_topic,};
+
+    size_t end_command_name = input.find(' ', 1);
+    if (end_command_name == std::string::npos)
+        command = input.substr(1);
+    else
+        command = input.substr(1, (end_command_name - 1));
+    int c = defineCommand(command);
+
+	if (c == -1)
+		command_notFound(fd);
+	else
+		(this->*tab[c])(input, fd);
+	return false;
+}
+
+void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
+{
+	std::string channel_name, message, msg;
+	size_t pos = input.find(' ');
+
+	if (pos == std::string::npos || pos+1 >= input.size())
+	{
+		msg= "Channel name is needed to join a channel.\r\n";
+        SendToClient(fd, msg);
+		return;
+	}
+
+    channel_name = input.substr(pos+1);
+    if (channel_name.find(' ') != std::string::npos)
+    {
+        SendToClient(fd, "Channel name can't have any space in it.\r\n");
+		return;
+    }
+
+    if (channel_list.find(channel_name) != channel_list.end())
+    {
+        if (channel_list[channel_name].inv_only == true)
+        {
+            if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
+                channel_list[channel_name].members.insert(fd);
+            else
+            {
+                message = channel_name + ": Cannot join channel.\r\n";
+                SendToClient(fd, message);
+				return;
+            }
+        }
+		else if (isMember(channel_name, fd))
+		{
+			SendToClient(fd, "You are already member of channel ["+channel_name+"]\r\n");
+			return;
+		}
+        else
+            channel_list[channel_name].members.insert(fd);
+		SendToClient(fd, "You joined channel '"+channel_name+"'\r\n");
+    }
+    else
+	{
+        newChannel(channel_name, fd);
+		SendToClient(fd, "You created channel '"+channel_name+"'\r\n");
+	}
+}
+
+
+void	Server::command_msg(std::string input, int fd)
+{
+    std::string message, channel_name, sender_name, cutInput;
+	size_t firstPos, secondPos;
+
+	firstPos = input.find(' ');
+    if (firstPos == std::string::npos || firstPos+1 >= input.size())
+    {
+        SendToClient(fd, "Enter a target name to send message! \r\n");
+		return;
+    }
+
+	secondPos = input.find(' ', firstPos+1);
+	if(secondPos == std::string::npos || secondPos+1 >= input.size())
+	{
+        SendToClient(fd, "Usage: /MSG [client_name or channel_name] [message_to_send]\r\n");
+		return;
+    }
+
+	channel_name = input.substr(firstPos+1, secondPos-firstPos-1);
+	message = input.substr(secondPos+1);
+	int fdToSend = isClient(channel_name);
+
+	// if (fdToSend == -1)
+	// 	SendToClient(fd, "Client doesn't exist.\r\n");
+    // else 
+	if (fdToSend != -1)
+    {
+		if(fdToSend == fd)
+        	SendToClient(fd, "You can't send a message to yourself.\r\n");
+		else
+		{
+			sender_name = _clientTab[fd].getNickname();
+        	SendToClient(fdToSend, sender_name + " send to you: " + message +"\r\n");
+		}
+    }
+    else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
+    {
+        SendToChannel(channel_name, message, fd);
+    }
+	else if (channel_list.find(channel_name) != channel_list.end() && !isMember(channel_name, fd))
+    {
+        SendToClient(fd, "Can't send message! You didn't join ["+channel_name+"]\r\n");
+    }
+    else
+    {
+        message = "Usage: /MSG [client_name or channel_name] [message_to_send]\r\n";
+        SendToClient(fd, message);
+    }
+}
+
+void	Server::command_nick(std::string input, int fd)
+{
+	std::string new_name = input.substr(5);
+
+	size_t pos = input.find(' ');
+	if (pos == std::string::npos || pos+1 == input.size())
+		SendToClient(fd, "Usage: /NICK [new_nickname]\r\n");
+	else if (input.find(' ', pos+1) != std::string::npos)
+		SendToClient(fd, "No space in nickname allowed.\r\n");
+	else
+	{
+		std::string new_name = input.substr(pos+1);
+		if(!_clientTab[fd].checkNickname(new_name))
+			SendToClient(fd, "Invalid nickname. (max 9 characters)\n Try another one.\r\n");
+		else
+			changeNickname(fd, new_name);
+	}
+}
+
+void	Server::command_list(std::string input, int fd)
+{
+	size_t firstPos = input.find(' ');
+	if (firstPos == std::string::npos || firstPos+1 >= input.size())
+	{
+		SendToClient(fd, "Usage: LIST [channel, client]\r\n");
+		return;
+	}
+
+    std::string arg = input.substr(firstPos+1);
+    if (arg == "channel")
+        SendListChannel(fd);
+    else if (arg == "client")
+        SendListClient(fd);
+    else
+       SendToClient(fd, "Usage: LIST [channel, client]\r\n");
+}
+
+void	Server::command_info(std::string input, int fd)
+{
+	size_t pos = input.find(' ');
+	if(pos == std::string::npos || pos+1 >= input.size() || (input.find(' ', pos+1) != std::string::npos))
+	{
+		SendToClient(fd, "Usage: /INFO [Channel_name or Client_name]\r\n");
+		return;
+	}
+	std::string message;
+	std::string channel_name = input.substr(pos+1);
+	SendToClient(fd, "\n >INFO:["+channel_name+"]\r\n");
+	int fdGetInfo = isClient(channel_name);
+	if (fdGetInfo != -1)
+	{
+		message = getClientInfo(fdGetInfo);
+		SendToClient(fd, message);
+	}
+	else if (channel_list.find(channel_name) != channel_list.end())
+	{
+		message = getChannelInfo(channel_name);
+		SendToClient(fd, message);
+	}
+	else
+		SendToClient(fd, "["+channel_name+"] is not a client or a channel.\r\n");
+}
+
+
+void	Server::command_kick(std::string input, int fd)
+{
+	size_t pos1, pos2;
+	std::string channel_name, client_name;
+
+	pos1 = input.find(' ');
+	pos2 = input.find(' ', pos1+1);
+	if (pos2 == std::string::npos || pos2+1 > input.size() || input.find(' ', pos2+1) != std::string::npos)
+	{
+		SendToClient(fd, "Usage: /KICK [client_to_kick] [channel_name]\r\n");
+		return;
+	}
+	
+	client_name = input.substr(pos1+1, pos2-pos1-1);
+	channel_name = input.substr(pos2+1);
+	if (channel_list.find(channel_name) != channel_list.end())
+	{
+		if (isOperator(channel_name, fd))
+		{
+			int fdToKick = isClient(client_name);
+			if (fdToKick != -1 && isMember(channel_name, fdToKick))
+			{
+				channel_list[channel_name].members.erase(fdToKick);
+				SendToClient(fdToKick, "You have been kicked from " + channel_name + " \r\n");
+			}
+			else
+				SendToClient(fd, "Wrong Client name\r\n");
+		}
+		else
+			SendToClient(fd, "You have to be an operator to use the KICK command\r\n");
+	}
+	else
+		SendToClient(fd, "Channel not found\r\n");
+}
+
+void	Server::command_invite(std::string input, int fd)
+{
+	std::string channel_name, client_name;
+
+	size_t firstPos = input.find(' ');
+	size_t secondPos = input.find(' ', firstPos+1);
+	if (firstPos == std::string::npos || secondPos == std::string::npos || secondPos+1 >= input.size() || (input.find(' ', secondPos+1) != std::string::npos))
+	{
+		SendToClient(fd, "Usage: /INVITE [client_name] [channel_name]\r\n");
+		return;
+	}
+
+	channel_name = input.substr(secondPos+1);
+	client_name = input.substr(firstPos+1, (secondPos - firstPos -1));
+	if (channel_list.find(channel_name) != channel_list.end())
+	{
+		if (isOperator(channel_name, fd))
+		{
+			int fdToAdd = isClient(client_name);
+			if (channel_list[channel_name].inv_only == false)
+				SendToClient(fd, "Channel is not invite only. No need for invite.\r\n");
+			else if( fdToAdd == -1)
+				SendToClient(fd, "Client doesn't exist.\r\n");
+			else
+			{
+				if (!isMember(channel_name, fdToAdd))
+				{
+					channel_list[channel_name].invite_list.insert(fdToAdd);
+					SendToClient(fdToAdd, "You have been invited to [" + channel_name + "].\r\n");
+				}
+				else
+					SendToClient(fd, "Client is already a member of channel ["+ channel_name+"]\r\n");
+			}
+		}
+		else
+			SendToClient(fd, "You must be an operator to use the INVITE command\r\n");
+	}
+	else
+		SendToClient(fd, "Channel ["+ channel_name +"] doesn't exist.\r\n");
+}
+
+void    Server::command_quit(std::string input, int fd)
+{
+	size_t	i = 0;
+	bool	s = false;
+	int		fdToClose = fd;
+	if (input.find(' ') != std::string::npos)
+	{
+		SendToClient(fd, "Usage: QUIT\r\n");
+		return;
+	}
+
+	while (i < _fds.size() && s == false)
+	{
+		if (_fds[i].fd == fdToClose)
+		{
+			s = true;
+			SendToClient(fd, "Press Enter to quit.\r\n");
+			disconnectClient(i);
+		}
+		i++;
+	}
+}
+
+void	Server::command_notFound(int fd)
+{
+	std::string message = "Command not found.\r\n";
+	SendToClient(fd, message);
+}

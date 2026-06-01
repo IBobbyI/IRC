@@ -6,7 +6,7 @@
 #    By: sben-has <sben-has@student.42nice.fr>      +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/03/05 10:36:36 by boschwie          #+#    #+#              #
-#    Updated: 2026/06/01 13:23:30 by sben-has         ###   ########.fr        #
+#    Updated: 2026/06/01 18:36:48 by sben-has         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -30,7 +30,7 @@ INC			:= inc
 
 BUILD_DIR	:= build
 
-SERVER_SRCS := main.cpp Server.cpp Client.cpp Utils.cpp commande_mode.cpp
+SERVER_SRCS := main.cpp Server.cpp Client.cpp Utils.cpp command_mode.cpp send_functions.cpp command_functions.cpp Channel_functions.cpp
 
 SERVER_SRC	:= $(addprefix $(SRC_DIR)/, $(SERVER_SRCS))
 

@@ -1,0 +1,138 @@
+#include "Server.hpp"
+
+void	Server::SendToClient(int fd, const std::string &message)
+{
+	std::map<int, Client>::iterator it = _clientTab.find(fd);
+	if (it == _clientTab.end())
+		return;
+
+	// If there is already pending data, enqueue new message
+	if (it->second.hasOutgoing())
+	{
+		it->second.appendOut(message);
+		setPollOut(fd, true);
+		return;
+	}
+
+	ssize_t sent = send(fd, message.c_str(), message.size(), MSG_NOSIGNAL);
+	if (sent == -1)
+	{
+		if (errno == EAGAIN || errno == EWOULDBLOCK)
+		{
+			it->second.appendOut(message);
+			setPollOut(fd, true);
+		}
+		else
+		{
+			std::ostringstream ss;
+			ss << "send() failed to client fd " << fd << " errno=" << errno;
+			write_msg(ss.str());
+			// attempt to buffer so we can retry later
+			it->second.appendOut(message);
+			setPollOut(fd, true);
+		}
+	}
+	else if (static_cast<size_t>(sent) < message.size())
+	{
+		it->second.appendOut(message.substr(sent));
+		setPollOut(fd, true);
+	}
+}
+
+void	Server::SendToAll(int senderfd, const std::string& message)
+{
+	// route through structured formatter with sender info
+	std::string sender_name = "";
+	std::map<int, Client>::iterator it = _clientTab.find(senderfd);
+	if (it != _clientTab.end())
+		sender_name = it->second.getNickname();
+	SendFormattedToAll(senderfd, MT_GENERIC, sender_name, "", message, "");
+}
+
+void	Server::SendToChannel(const std::string& name, const std::string& message, int senderfd)
+{
+	std::map<std::string, channel>::iterator it = channel_list.find(name);
+	if (it == channel_list.end())
+		return;
+
+	// Use structured channel formatter
+	SendFormattedToChannel(name, MT_CHANNEL, senderfd, message, "");
+}
+
+
+//########### Formated / Colored ################# //
+void	Server::SendColoredToChannel(const std::string& name, const std::string &color, const std::string &message, int senderfd)
+{
+	std::map<std::string, channel>::iterator it = channel_list.find(name);
+	if (it == channel_list.end())
+		return;
+
+	std::set<int>::iterator itc = it->second.members.begin();
+	while(itc != it->second.members.end())
+	{
+		if (*itc != senderfd)
+			SendColoredToClient(*itc, color, message);
+		++itc;
+	}
+}
+
+void	Server::SendColoredToAll(int senderfd, const std::string &color, const std::string &text)
+{
+	std::map<int, Client>::iterator it = _clientTab.begin();
+	while (it != _clientTab.end())
+	{
+		if (it->first != senderfd)
+			SendColoredToClient(it->first, color, text);
+		++it;
+	}
+}
+
+void	Server::SendColoredToClient(int fd, const std::string &color, const std::string &text)
+{
+	std::map<int, Client>::iterator it = _clientTab.find(fd);
+	if (it == _clientTab.end())
+		return;
+	bool ansi = it->second.wantsAnsi();
+	std::string msg = formatMessageFull(text, color, ansi);
+	SendToClient(fd, msg);
+}
+
+void	Server::SendFormattedToClient(int fd, MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color)
+{
+	std::map<int, Client>::iterator it = _clientTab.find(fd);
+	if (it == _clientTab.end())
+		return;
+	bool ansi = it->second.wantsAnsi();
+	std::string msg = formatStructuredMessage(type, sender, target, text, color, ansi);
+	SendToClient(fd, msg);
+}
+
+void	Server::SendFormattedToAll(int excludeFd, MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color)
+{
+	std::map<int, Client>::iterator it = _clientTab.begin();
+	while (it != _clientTab.end())
+	{
+		if (it->first != excludeFd && _clientTab[it->first].getAcces() == Client::ALL_)
+			SendFormattedToClient(it->first, type, sender, target, text, color);
+		++it;
+	}
+}
+
+void	Server::SendFormattedToChannel(const std::string &name, MessageType type, int senderfd, const std::string &text, const std::string &color)
+{
+	std::map<std::string, channel>::iterator it = channel_list.find(name);
+	if (it == channel_list.end())
+		return;
+	std::set<int>::iterator itc = it->second.members.begin();
+	std::string sender_name = "";
+	std::map<int, Client>::iterator cit = _clientTab.find(senderfd);
+	if (cit != _clientTab.end())
+		sender_name = cit->second.getNickname();
+	while (itc != it->second.members.end())
+	{
+		if (*itc != senderfd)
+			SendFormattedToClient(*itc, type, sender_name, name, text, color);
+		++itc;
+	}
+}
+
