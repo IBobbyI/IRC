@@ -58,6 +58,7 @@ class Server
 		int		isClient(std::string& name);
 		bool        isOperator(std::string &channel_name, int fd);
     	bool        isMember(std::string &channel_name, int fd);
+		bool		isInvited(std::string &channel_name, int fd);
 		std::string getClientInfo(int fd);
 		std::string getChannelMembers(std::string name);
 		std::string getChannelOperators(std::string name);
@@ -76,15 +77,24 @@ class Server
 		void    command_invite(std::string input, int fd);
 		// void    command_topic(std::string input, int fd);
 		void    command_mode(std::string input, int fd);
+		void 	commande_mode_help(int fd);
 		void    command_quit(std::string input, int fd);
 		void    command_helpbot(std::string input, int fd);
 		void    command_pass(int fd, std::string input, Client& client);
 		void    command_notFound(int fd);
 		void    command_setInfos(int fd, std::string input, Client& client);
-		void 	commande_mode_help();
+
+		bool	checkModes(int fd, size_t pos3, std::string input, std::string channel, std::string opt);
+		void	selectMode(int fd, size_t pos3, std::string input, std::string channel, std::string opt);
+		void 	limitUser(int fd, std::string str, std::string name, std::string opt);
+		void	setPassword(int fd, std::string pass, std::string name, std::string opt);
+		void 	setInvite(int fd, std::string name, std::string opt);
+		void 	setOperator(int fd,std::string channel, std::string name, std::string opt);
+		void 	setTopic(int fd, std::string name, std::string opt);
+		void 	removeClientFromChannel(int fd);
 	
 
-		
+	
 		std::string readMessage(int fd);
 		int			defineCommand(std::string command);
 		bool		checkCommands(std::string input, int fd);

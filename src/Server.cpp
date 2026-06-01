@@ -86,6 +86,7 @@ void	Server::disconnectClient(int x)
 	// announce to others (exclude the disconnecting fd)
 	SendFormattedToAll(fdToClose, MT_LEAVE, nick, "", announce, YELLOW);
 
+	removeClientFromChannel(fdToClose);
 	close(fdToClose);
 	if (it != _clientTab.end())
 		_clientTab.erase(it);
@@ -341,6 +342,19 @@ bool	Server::isMember(std::string &channel_name, int fd)
 	return (false);
 }
 
+bool	Server::isInvited(std::string &channel_name, int fd)
+{
+	std::set<int>::iterator it = channel_list[channel_name].invite_list.begin();
+
+	while (it != channel_list[channel_name].invite_list.end())
+	{
+		if (*it == fd)
+			return (true);
+		it++;
+	}
+	return (false);
+}
+
 void	Server::changeNickname(int fd, std::string name)
 {
 	_clientTab[fd].setNickname(name);
@@ -451,6 +465,34 @@ std::string Server::getChannelInfo(std::string name)
 	std::string n_inv = si.str();
 
 	std::string message = name + " have " + n_member + " members, " + n_op + " operators and " + n_inv + " invited client.\nMembers: " + members + "\nOperators: " + operators + "\nInvited client: " + invited + "\r\n";
+
+	///////////////
+	std::string msg;
+	if(channel_list[name].inv_only)
+		msg = "Invite only: Yes\r\n";
+	else
+		msg = "Invite only: No\r\n";
+	message = message + msg;
+
+	if(channel_list[name].has_limit)
+	{
+		std::stringstream ss;
+		ss << channel_list[name].user_limit;
+		msg = "Limits: "+ss.str()+"\r\n";
+	}
+	else
+		msg = "Limits: None\r\n";
+	message = message + msg;
+
+	if(channel_list[name].has_key)
+	{
+		msg = "Password: Yes\r\n";
+	}
+	else
+			msg = "Password: No\r\n";
+	message = message + msg;
+	/////////////////////////
+
 	return (message);
 }
 
@@ -488,7 +530,7 @@ std::string	Server::getHelperMessage(int c)
 	}
 }
 
-// TRY TO ADD CHECK COMMANDS FROM Elie
+
 void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
 {
 	std::string channel_name, message, msg;
@@ -518,8 +560,14 @@ void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
             {
                 message = channel_name + ": Cannot join channel.\r\n";
                 SendToClient(fd, message);
+				return;
             }
         }
+		else if (isMember(channel_name, fd))
+		{
+			SendToClient(fd, "You are already member of channel ["+channel_name+"]\r\n");
+			return;
+		}
         else
             channel_list[channel_name].members.insert(fd);
 		SendToClient(fd, "You joined channel '"+channel_name+"'\r\n");
@@ -629,7 +677,7 @@ void	Server::command_info(std::string input, int fd)
 	}
 	std::string message;
 	std::string channel_name = input.substr(pos+1);
-	SendToClient(fd, "\n.INFO:["+channel_name+"]\r\n");
+	SendToClient(fd, "\n >INFO:["+channel_name+"]\r\n");
 	int fdGetInfo = isClient(channel_name);
 	if (fdGetInfo != -1)
 	{
@@ -647,7 +695,7 @@ void	Server::command_info(std::string input, int fd)
 
 void	Server::command_kick(std::string input, int fd)
 {
-	size_t end_client_name = input.find(' ', 5);
+	size_t end_client_name = input.find(' ', 6);
 	std::string message;
 	std::string channel_name;
 	std::string client_name;
@@ -720,7 +768,7 @@ void	Server::command_invite(std::string input, int fd)
 				if (!isMember(channel_name, fdToAdd))
 				{
 					channel_list[channel_name].invite_list.insert(fdToAdd);
-					SendToClient(fd, "You have beed invited to [" + channel_name + "].\r\n");
+					SendToClient(fdToAdd, "You have been invited to [" + channel_name + "].\r\n");
 				}
 				else
 					SendToClient(fd, "Client is already a member of channel ["+ channel_name+"]\r\n");
@@ -738,59 +786,122 @@ void	Server::command_invite(std::string input, int fd)
 // {
 // }
 
-void Server::commande_mode_help()
-{
-	SendToClient(fd, "Help for command 'MODE'\n  ===================  \n");
-	SendToClient(fd, "/MODE [channel_name] [(+/-) i, t, k, o, l]\n");
-	SendToClient(fd, "/MODE [channel_name] +i: activate invite only\n");
-	SendToClient(fd, "/MODE [channel_name] -i: deactivate invite only\n");
-	SendToClient(fd, "/MODE [channel_name] +k [pwd]: activate password with [pwd] as password\n");
-	SendToClient(fd, "/MODE [channel_name] -k [pwd]: deactivate password\n");
-	SendToClient(fd, "/MODE [channel_name] +l [n]: activate users limit with max=[n]\n");
-	SendToClient(fd, "/MODE [channel_name] -l : deactivate user limit\n");
-	SendToClient(fd, "/MODE [channel_name] +o [name] : give operator right to [name]\n");
-	SendToClient(fd, "/MODE [channel_name] -o [name] : remove operator right from [name]\n");
-	SendToClient(fd, "/MODE [channel_name] +t : only operator can change topic\n");
-	SendToClient(fd, "/MODE [channel_name] -t : evryone can change topic\n\r\n");
-}
+// void Server::commande_mode_help(int fd)
+// {
+// 	SendToClient(fd, "Help for command 'MODE'\n  ===================  \n");
+// 	SendToClient(fd, "/MODE [channel_name] [(+/-) i, t, k, o, l]\n");
+// 	SendToClient(fd, "/MODE [channel_name] +i: activate invite only\n");
+// 	SendToClient(fd, "/MODE [channel_name] -i: deactivate invite only\n");
+// 	SendToClient(fd, "/MODE [channel_name] +k [pwd]: activate password with [pwd] as password\n");
+// 	SendToClient(fd, "/MODE [channel_name] -k [pwd]: deactivate password\n");
+// 	SendToClient(fd, "/MODE [channel_name] +l [n]: activate users limit with max=[n]\n");
+// 	SendToClient(fd, "/MODE [channel_name] -l : deactivate user limit\n");
+// 	SendToClient(fd, "/MODE [channel_name] +o [name] : give operator right to [name]\n");
+// 	SendToClient(fd, "/MODE [channel_name] -o [name] : remove operator right from [name]\n");
+// 	SendToClient(fd, "/MODE [channel_name] +t : only operator can change topic\n");
+// 	SendToClient(fd, "/MODE [channel_name] -t : everyone can change topic\n\r\n");
+// }
 
 
-void    Server::command_mode(std::string input, int fd)
-{
-	size_t pos1, pos2;
-	std::string channel_name, opt, opt_list;
+// bool Server::checkModes(int fd, size_t pos3, std::string input, std::string channel, std::string opt)
+// {
+// 	if(channel_list.find(channel) == channel_list.end())
+// 	{
+// 		SendToClient(fd, "Channel ["+channel+"] doesn't exist.\r\n");
+// 		return (false);
+// 	}
+// 	if(opt.size() != 2)
+// 	{
+// 		SendToClient(fd, "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]\r\n");
+// 		return (false);
+// 	}
 
-	opt_list= "itkol";
-	pos1 = input.find(' ');
-	pos2 = input.find(' ', pos1+1);
-	if(pos2 == std::string::npos || pos2+1 >= input.size())
-	{
-		SendToClient(fd, "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]");
-		return;
-	}
+// 	char sign = opt[0];
+// 	std::string opt_list = "itkol";
+// 	if ((sign != '+' && sign != '-') || (opt_list.find(opt[1]) == std::string::npos))
+// 	{
+// 		SendToClient(fd, "Wrong command option!\r\n");
+// 		return false;
+// 	}
+// 	if((opt[1] == 'k' || opt[1] == 'o') && (pos3 == std::string::npos || pos3 >= input.size()))
+// 	{
+// 		SendToClient(fd, "You must precise value for option!\r\n");
+// 		return false;
+// 	}
+// 	if ((sign == '+') && opt[1] == 'l' && (pos3 == std::string::npos || pos3 >= input.size()))
+// 	{
+// 		SendToClient(fd, "You must precise value for user limits!\r\n");
+// 		return false;
+// 	}
+// 	return true;
+// }
 
-	channel_name = input.substr(pos1+1, pos2-pos1-1);
-	opt = input.substr(pos2+1);
-	if (opt == "help")
-		commande_mode_help();
-	else if (opt.size() != 2)
-		SendToClient(fd, "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]");
-	else
-	{
-		std::string sign = opt[0];
-		if(sign != "+" && sign != "-")
-			SendToClient(fd, "Wrong command option!\r\n");
-		else if (opt_list.find(opt) == std::string::npos)
-			SendToClient(fd, "Wrong command option!\r\n");
-		else
-		{
-			if(sign == "+ " && (opt == "k" || opt == "o" || option == "l") && (input.find(' ', pos2+1) == std::string::npos || input.find(' ', pos2+1) >= input.size()))
-				SendToClient(fd, "Wrong command option!\r\n");
-			else
-		}
-	}
+// void    Server::command_mode(std::string input, int fd)
+// {
+// 	size_t pos1, pos2, pos3;
+// 	std::string channel_name, opt;
 
-}
+// 	pos1 = input.find(' ');
+// 	pos2 = input.find(' ', pos1+1);
+// 	pos3 = input.find(' ', pos2+1);
+// 	if(pos2 == std::string::npos || pos2+1 >= input.size())
+// 	{
+// 		SendToClient(fd, "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]\r\n");
+// 		return;
+// 	}
+// 	channel_name = input.substr(pos1+1, pos2-pos1-1);
+// 	if( pos3 == std::string::npos)
+// 		opt = input.substr(pos2+1);
+// 	else
+// 		opt = input.substr(pos2+1, pos3-pos2-1);
+
+// 	if (opt == "help")
+// 		commande_mode_help(fd);
+// 	else if (!checkModes(fd, pos3, input, channel_name, opt))
+// 		return;
+// 	else
+// 	{
+// 		SendToClient(fd, "you called option ["+opt+"] with sign:"+opt[0]+" and letter:"+opt[1]+".\r\n");
+// 	}
+
+// }
+
+// void    Server::command_mode(std::string input, int fd)
+// {
+// 	size_t pos1, pos2;
+// 	std::string channel_name, opt, opt_list;
+
+// 	opt_list= "itkol";
+// 	pos1 = input.find(' ');
+// 	pos2 = input.find(' ', pos1+1);
+// 	if(pos2 == std::string::npos || pos2+1 >= input.size())
+// 	{
+// 		SendToClient(fd, "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]");
+// 		return;
+// 	}
+
+// 	channel_name = input.substr(pos1+1, pos2-pos1-1);
+// 	opt = input.substr(pos2+1);
+// 	if (opt == "help")
+// 		commande_mode_help();
+// 	else if (opt.size() != 2)
+// 		SendToClient(fd, "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]");
+// 	else
+// 	{
+// 		std::string sign = opt[0];
+// 		if(sign != "+" && sign != "-")
+// 			SendToClient(fd, "Wrong command option!\r\n");
+// 		else if (opt_list.find(opt) == std::string::npos)
+// 			SendToClient(fd, "Wrong command option!\r\n");
+// 		else if (sign == "+ ")
+// 		{
+// 			if((opt == "k" || opt == "o" || option == "l") && (input.find(' ', pos2+1) == std::string::npos || input.find(' ', pos2+1) >= input.size()))
+// 				SendToClient(fd, "Wrong command option!\r\n");
+// 			else if 
+// 		}
+// 	}
+
+// }
 
 void    Server::command_quit(std::string input, int fd)
 {
@@ -995,7 +1106,7 @@ bool    Server::checkCommands(std::string input, int fd)
 		return (false);
 
     std::string channel_name, client_name, message, command;
-	void (Server::*tab[9])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	void (Server::*tab[10])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
 	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot};// &Server::command_topic,};
 
     size_t end_command_name = input.find(' ', 1);
