@@ -153,7 +153,6 @@ bool    Client::checkPass(std::string origin, std::string pass)
     return (true);
 }
 
-
 void	Client::setUsername(std::string origin)
 {
     _userName = origin;
@@ -193,8 +192,6 @@ void Client::setWantsAnsi(bool enable)
 {
 	_wantsAnsi = enable;
 }
-
-
 
 bool Client::wantsAnsi() const
 {

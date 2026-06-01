@@ -5,6 +5,8 @@
 
 #include "Server.hpp"
 #include "Utils.hpp"
+volatile sig_atomic_t _server_sigint = 0;
+
 
 Server::Server(int port, std::string pass)
 {
@@ -94,9 +96,20 @@ void	Server::disconnectClient(int x)
 	_idxFd--;
 }
 
+void	Server::SendSDMessage(std::string message)
+{
+	std::map<int, Client>::iterator it = _clientTab.begin();
+	while (it != _clientTab.end())
+	{
+		SendToClient(it->first, message);
+		it++;
+	}
+}
+
 void	Server::shutdownServer()
 {
 	// Message to say "SERVER IS CLOSING"
+	SendSDMessage("Server is closing ! Bye bye o7\n(Press enter to leave)\r\n");
 
 	// Close all clients and clear _clientTab
 	for (size_t i = 1; i < _fds.size(); i++)
@@ -397,7 +410,7 @@ std::string Server::getChannelOperators(std::string channel_name)
 		name = _clientTab[*it].getNickname();
 		list.append(name);
 		it++;
-		if (it != channel_list[channel_name].members.end())
+		if (it != channel_list[channel_name].operators.end())
 			list.append(", ");
 	}
 	return (list);
@@ -423,18 +436,60 @@ std::string Server::getChannelInvited(std::string channel_name)
 std::string Server::getChannelInfo(std::string name)
 {
 	std::string members = getChannelMembers(name);
-	char		n_member = static_cast<char>(channel_list[name].members.size());
+	std::stringstream	sm;
+	sm << channel_list[name].members.size();
+	std::string n_member = sm.str();
+
 	std::string operators = getChannelOperators(name);
-	char		n_op = static_cast<char>(channel_list[name].operators.size());
+	std::stringstream	so;
+	so << channel_list[name].operators.size();
+	std::string n_op = so.str();
+
 	std::string invited = getChannelInvited(name);
-	char		n_inv = static_cast<char>(channel_list[name].invite_list.size());
-	std::string message = name + " have " + n_member + " members, " + n_op + " operators and " + n_inv + " invited client.\nMembers:" + members + "\nOperators: " + operators + "\nInvited client: " + invited + "\r\n";
+	std::stringstream	si;
+	si << channel_list[name].invite_list.size();
+	std::string n_inv = si.str();
+
+	std::string message = name + " have " + n_member + " members, " + n_op + " operators and " + n_inv + " invited client.\nMembers: " + members + "\nOperators: " + operators + "\nInvited client: " + invited + "\r\n";
 	return (message);
 }
 
+std::string	Server::getHelperMessage(int c)
+{
+
+	switch (c)
+	{
+		case -1:
+			return ("Hey ! This command does not exists, here is a list of all available commands:.\n[JOIN, MSG, NICK, LIST, INFO, KICK, INVITE, QUIT, HELPBOT, TOPIC, MODE]\r\n");
+		case 0:		// JOIN
+			return ("The JOIN command is used to join or create channels, depends if it already exists or not. If you try to create a new channel, take note that its name cannot contain any space type\nUsage: /JOIN [channel_name]\r\n");
+		case 1:		// MSG
+			return ("The MSG command is used to send a private message either to a specified client or a whole channel! Note that if you're not a member of a channel you can't send message in it.\n*And Remember, don't be mean c:*\nUsage: /MSG [Channel_name or Client_name] [message]\r\n");
+		case 2:		// NICK
+			return ("The NICK command allows you to change your nickname! Remember that there is somme rules around your nickname:\n - It cannot contain more than 9 characters;\n - It have to start with a letter, capital or not;\n - It can only contain authorized characters: numbers, letters and some specified special characters : -[]\\^{}_\nUsage: /NICK [new_nickname]\r\n");
+		case 3:		// LIST
+			return ("The LIST command will show you the list of the connected user or channel that are existing in the server.\nUsage: /LIST [channel, client]\r\n");
+		case 4:		// INFO
+			return ("The INFO command will give you all the public information about a client or a channel. Public informations about a client are their username and nickname. Meanwhile public informations about a channel will be a list of its members, operators and invited client.\nUsage: /INFO [Channel_name or Client_name]\r\n");
+		case 5:		// KICK
+			return ("The KICK command will be available only if you are operators on a channel. It will kick out a specified client from a specified channel.\nUsage: /KICK [client_name] [channel_name]\r\n");
+		case 6:		// INVITE
+			return ("The INVITE command will be available only if you are operators on a channel. It will put a client on the invite list of a channel, this will give them the right to join it with the /JOIN command. Only works if the invite mode is set on the channel.\nUsage: /INVITE [client_name] [channel_name]\r\n");
+		case 7:		// QUIT
+			return ("The QUIT command is used to leave the server!\nUsage: /QUIT\r\n");
+		case 8:		// HELPBOT
+			return ("Helloooo, I am your helpbot! I will tell you how to use any commands on this server! If you want a list of all available command, just type /HELPBOT COMMANDS!\nUsage: /HELPBOT [Command_name]\r\n");
+		case 9:		// TOPIC
+			return ("The TOPIC command will be available only if you are operators on a channel. It is used to change the topic of a channel, only if the Topic mdoe is set on.\nUsage: /TOPIC [Topic]\r\n");
+		case 10:	// MODE
+			return ("The MODE command will be available only if you are operators on a channel. It will allow you to change parameters of a channel. There is 5 modes:\n - i: Set on/off invite-only mode\n - t: Set on/off the topic command\n - k: Set on/off the key recquierement to join the channel\n - o: Give or remove the operator role to a client\n - l: Set on/off the user limit\nUsage: /MODE [i/t/k/o/l]\r\n");
+		default:
+			return ("(NULL)\r\n");
+	}
+}
 
 // TRY TO ADD CHECK COMMANDS FROM Elie
-void	Server::command_join(std::string input, int fd)
+void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
 {
 	std::string channel_name, message, msg;
 	size_t pos = input.find(' ');
@@ -499,9 +554,10 @@ void	Server::command_msg(std::string input, int fd)
 	message = input.substr(secondPos+1);
 	int fdToSend = isClient(channel_name);
 
-	if (fdToSend == -1)
-		SendToClient(fd, "Client doesn't exist.\r\n");
-    else if (fdToSend != -1)
+	// if (fdToSend == -1)
+	// 	SendToClient(fd, "Client doesn't exist.\r\n");
+    // else 
+	if (fdToSend != -1)
     {
 		if(fdToSend == fd)
         	SendToClient(fd, "You can't send a message to yourself.\r\n");
@@ -591,20 +647,20 @@ void	Server::command_info(std::string input, int fd)
 
 void	Server::command_kick(std::string input, int fd)
 {
-	size_t end_channel_name = input.find(' ', 5);
+	size_t end_client_name = input.find(' ', 5);
 	std::string message;
 	std::string channel_name;
 	std::string client_name;
 
-	if (end_channel_name == std::string::npos)
+	if (end_client_name == std::string::npos)
 	{
-		message = "Usage: /KICK [channel_name] [client_to_kick]\r\n";
+		message = "Usage: /KICK [client_to_kick] [channel_name]\r\n";
 		SendToClient(fd, message);
 	}
 	else
 	{
-		channel_name = input.substr(5, (end_channel_name - 5));
-		client_name = input.substr(end_channel_name);
+		client_name = input.substr(5, (end_client_name - 5));
+		channel_name = input.substr(end_client_name);
 		if (channel_list.find(channel_name) != channel_list.end())
 		{
 			if (isOperator(channel_name, fd))
@@ -635,7 +691,6 @@ void	Server::command_kick(std::string input, int fd)
 		}
 	}
 }
-
 
 void	Server::command_invite(std::string input, int fd)
 {
@@ -753,15 +808,39 @@ void    Server::command_quit(std::string input, int fd)
 		if (_fds[i].fd == fdToClose)
 		{
 			s = true;
+			SendToClient(fd, "Press Enter to quit.\r\n");
 			disconnectClient(i);
 		}
 		i++;
 	}
 }
 
-// void    Server::command_helpbot(std::string input, int fd)
-// {
-// }
+void    Server::command_helpbot(std::string input, int fd)
+{
+	// Hey message / Ask wich commands the client need precision
+
+	// Wait for an answer from the Client {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "HELPBOT"} // "TOPIC", "MODE",
+
+	// Send a helpful commentary wich depends on each function client is asking about.
+	// Send an error if command is not recognize
+
+	std::string message;
+	size_t firstPos = input.find(' ');
+
+	if (firstPos == std::string::npos)
+	{
+		message = "Hey ! Just type /HELPBOT [command_name] and i will tell you how to use this command !\r\n";
+		SendToClient(fd, message);
+	}
+	else
+	{
+		std::string command = input.substr(firstPos + 1);
+		int	c = defineCommand(command);
+
+		message = getHelperMessage(c);
+		SendToClient(fd, message);
+	}
+}
 
 void	Server::command_notFound(int fd)
 {
@@ -772,9 +851,9 @@ void	Server::command_notFound(int fd)
 int		Server::defineCommand(std::string command)
 {
 	int i = 0;
-	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE"}; // "TOPIC",
+	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT"}; // "TOPIC",
 
-    while (i < 10)
+    while (i < 9)
     {
         if (command == list[i])
             return (i);
@@ -912,10 +991,12 @@ bool    Server::checkCommands(std::string input, int fd)
 		
 	if (input[0] != '/')
 		return true;
+	else if (input.size() == 1)
+		return (false);
 
     std::string channel_name, client_name, message, command;
 	void (Server::*tab[9])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
-	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode};// &Server::command_topic, ,};
+	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot};// &Server::command_topic,};
 
     size_t end_command_name = input.find(' ', 1);
     if (end_command_name == std::string::npos)
@@ -961,7 +1042,9 @@ std::string	Server::readMessage(int fd)
 
 void	Server::monitor()
 {
-	while(1)
+	std::signal(SIGINT, handle_sigint);
+
+	while(_server_sigint == 0)
 	{
 		int ret = poll(_fds.data(), static_cast<nfds_t>(_fds.size()), 1000);
 		if (ret == -1)
@@ -1067,4 +1150,10 @@ void	Server::setPollOut(int fd, bool enable)
 			break;
 		}
 	}
+}
+
+void	Server::handle_sigint(int sig)
+{
+	(void)sig;
+	_server_sigint = 1;
 }

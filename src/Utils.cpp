@@ -191,7 +191,7 @@ std::string	readInput(int fd)
 	if (n > 0)
 	{
 		input.append(buffer, n);
-		std::cout << "New user is " << input << std::endl;
+		// std::cout << "New user is " << input << std::endl;
 	}
 	else if (n == 0) //peer closed connection
 		input.clear();
