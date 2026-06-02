@@ -114,6 +114,11 @@ void    Server::command_mode(std::string input, int fd)
 		return;
 	}
 	channel_name = input.substr(pos1+1, pos2-pos1-1);
+	if(!isOperator(channel_name, fd))
+	{
+		SendToClient(fd, "Only channel operator can use 'MODE' command!\r\n");
+		return;
+	}
 	if( pos3 == std::string::npos)
 		opt = input.substr(pos2+1);
 	else
@@ -227,16 +232,10 @@ void Server::setOperator(int fd,std::string channel, std::string name, std::stri
 
 void Server::setTopic(int fd, std::string name, std::string opt)
 {
-	if(!isOperator(name, fd))
-	{
-		SendToClient(fd, "You must be operators to change channel options.\r\n");
-		return;
-	}
-
 	if(opt[0] == '+')
 	{
 		channel_list[name].topic_command = true;
-		SendToClient(fd, "Channel topic is closed! Only operators can change it.\r\n");
+		SendToClient(fd, "Channel topic is now closed! Only operators can change it.\r\n");
 	}
 	else if (opt[0] == '-')
 	{
@@ -246,20 +245,3 @@ void Server::setTopic(int fd, std::string name, std::string opt)
 }
 
 
-
-void Server::removeClientFromChannel(int fd)
-{
-	std::map<std::string, channel>::iterator it;
-	std::string channel;
-
-	for (it = channel_list.begin(); it != channel_list.end(); ++it)
-	{
-		channel = it->first;
-		if(isMember(channel, fd))
-			channel_list[channel].members.erase(fd);
-		if(isOperator(channel, fd))
-			channel_list[channel].operators.erase(fd);
-		if (isInvited(channel, fd))
-			channel_list[channel].invite_list.erase(fd);
-	}
-}

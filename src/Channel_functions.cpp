@@ -5,7 +5,7 @@ void	Server::newChannel(std::string name, int fd)
 	channel	ch;
 
 	ch.name = name;
-	ch.topic = "";
+	ch.topic = "No topic is set";
 	ch.key = "";
 	ch.inv_only = false;
 	ch.topic_command = false;
@@ -172,13 +172,34 @@ std::string Server::getChannelInfo(std::string name)
 	message = message + msg;
 
 	if(channel_list[name].has_key)
-	{
 		msg = "Password: Yes\r\n";
-	}
 	else
 			msg = "Password: No\r\n";
+	message = message + msg;
+
+	if(channel_list[name].topic_command)
+		msg = "Topic protected: Yes\r\n";
+	else
+		msg = "Topic protected: No\r\n";
 	message = message + msg;
 	/////////////////////////
 
 	return (message);
+}
+
+void Server::removeClientFromChannel(int fd)
+{
+	std::map<std::string, channel>::iterator it;
+	std::string channel;
+
+	for (it = channel_list.begin(); it != channel_list.end(); ++it)
+	{
+		channel = it->first;
+		if(isMember(channel, fd))
+			channel_list[channel].members.erase(fd);
+		if(isOperator(channel, fd))
+			channel_list[channel].operators.erase(fd);
+		if (isInvited(channel, fd))
+			channel_list[channel].invite_list.erase(fd);
+	}
 }

@@ -75,7 +75,7 @@ class Server
 		void    command_info(std::string input, int fd);
 		void    command_kick(std::string input, int fd);
 		void    command_invite(std::string input, int fd);
-		// void    command_topic(std::string input, int fd);
+		void    command_topic(std::string input, int fd);
 		void    command_mode(std::string input, int fd);
 		void 	commande_mode_help(int fd);
 		void    command_quit(std::string input, int fd);

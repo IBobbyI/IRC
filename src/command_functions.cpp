@@ -3,9 +3,9 @@
 int		Server::defineCommand(std::string command)
 {
 	int i = 0;
-	std::string list[10] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT"}; // "TOPIC",
+	std::string list[11] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT", "TOPIC"};
 
-    while (i < 9)
+    while (i < 11)
     {
         if (command == list[i])
             return (i);
@@ -29,8 +29,8 @@ bool    Server::checkCommands(std::string input, int fd)
 		return (false);
 
     std::string channel_name, client_name, message, command;
-	void (Server::*tab[10])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
-	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot};// &Server::command_topic,};
+	void (Server::*tab[11])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic};
 
     size_t end_command_name = input.find(' ', 1);
     if (end_command_name == std::string::npos)
@@ -313,4 +313,45 @@ void	Server::command_notFound(int fd)
 {
 	std::string message = "Command not found.\r\n";
 	SendToClient(fd, message);
+}
+
+void    Server::command_topic(std::string input, int fd)
+{
+	size_t pos1, pos2;
+	std::string channel_name, topic, new_topic;
+
+	pos1 = input.find(' ');
+	pos2 = input.find(' ', pos1+1);
+	if(pos1 == std::string::npos || pos1+1 >= input.size())
+	{
+		SendToClient(fd, "Usage: /TOPIC <channel> [<topic>]\r\n");
+		return;
+	}
+
+	if(pos2 == std::string::npos)
+		channel_name = input.substr(pos1+1);
+	else
+	{
+		channel_name = input.substr(pos1+1, pos2-pos1-1);
+		new_topic = input.substr(pos2+1);
+	}
+
+	if (channel_list[channel_name].topic_command && !isOperator(channel_name, fd))
+		SendToClient(fd, "Channel topic protected! Only channel operator can use 'TOPIC' commande!\r\n");
+	else if (channel_list.find(channel_name) == channel_list.end())
+		SendToClient(fd, "Channel ["+channel_name+"] doesn't exist!\r\n");
+	else
+	{
+		if(new_topic.empty())
+		{
+			topic = channel_list[channel_name].topic;
+			SendToClient(fd, "Topic -> ["+channel_name+"] :"+topic+"\r\n");
+		}
+		else
+		{
+			channel_list[channel_name].topic = new_topic;
+			SendToClient(fd, "Topic -> ["+channel_name+"] :"+new_topic+"\r\n");
+			SendToChannel(channel_name, "Topic -> ["+channel_name+"] :"+new_topic+"\r\n" , fd);
+		}
+	}
 }
