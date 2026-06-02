@@ -118,9 +118,6 @@ void	Server::command_msg(std::string input, int fd)
 	message = input.substr(secondPos+1);
 	int fdToSend = isClient(channel_name);
 
-	// if (fdToSend == -1)
-	// 	SendToClient(fd, "Client doesn't exist.\r\n");
-    // else 
 	if (fdToSend != -1)
     {
 		if(fdToSend == fd)

@@ -75,31 +75,6 @@ void Server::selectMode(int fd, size_t pos3, std::string input, std::string chan
 	}	
 }
 
-// void Server::selectMode(int fd, size_t pos3, std::string input, std::string channel, std::string opt)
-// {
-// 	if(opt[1] == 'l')
-// 	{
-// 		std::string n = "0";
-// 		if (pos3 != std::string::npos)
-// 			n = input.substr(pos3+1);
-// 		limitUser(fd, n, channel, opt);
-// 	}
-// 	else if (opt[1] == 'k')
-// 	{
-// 		std::string pass = input.substr(pos3+1);
-// 		setPassword(fd, pass, channel, opt);
-// 	}
-// 	else if (opt[1] == 'i')
-// 		setInvite(fd, channel, opt);
-// 	else if (opt[1] == 'o')
-// 	{
-// 		std::string name = input.substr(pos3+1);
-// 		setOperator(fd, channel, name, opt);
-// 	}
-// 	else if (opt[1] == 't')
-// 		setTopic(fd, channel, opt);
-// }
-
 void    Server::command_mode(std::string input, int fd)
 {
 	size_t pos1, pos2, pos3;
