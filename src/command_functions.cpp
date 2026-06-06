@@ -55,6 +55,7 @@ void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
 	{
 		msg= "Channel name is needed to join a channel.\r\n";
         SendToClient(fd, msg);
+		SendToClient(fd, "Usage: /JOIN channel[{,channel2,...} [key{,key2,...}]");
 		return;
 	}
 
@@ -67,6 +68,7 @@ void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
 		single_key = key;
 		channel_name = channel_name.substr(0, posKey);
 	}
+
     if(channel_name.find(',') != std::string::npos)
 	{
 		single_channel_name = channel_name.substr(0,channel_name.find(','));
@@ -83,6 +85,7 @@ void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
 		command_join("/JOIN "+ channel_name.substr(channel_name.find(",")+1)+key, fd);
 		channel_name = single_channel_name ;
 	}
+
     if (channel_list.find(channel_name) != channel_list.end())
     {
 		if(channel_list[channel_name].has_key)
