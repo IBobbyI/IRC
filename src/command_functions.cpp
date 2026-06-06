@@ -48,7 +48,7 @@ bool    Server::checkCommands(std::string input, int fd)
 
 void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
 {
-	std::string channel_name, message, msg;
+	std::string channel_name, message, msg, key, single_channel_name, single_key;
 	size_t pos = input.find(' ');
 
 	if (pos == std::string::npos || pos+1 >= input.size())
@@ -59,14 +59,37 @@ void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
 	}
 
     channel_name = input.substr(pos+1);
-    if (channel_name.find(' ') != std::string::npos)
-    {
-        SendToClient(fd, "Channel name can't have any space in it.\r\n");
-		return;
-    }
-
+	size_t posKey = channel_name.find(' ');
+  
+	if (posKey != std::string::npos)
+	{
+		key = channel_name.substr(posKey+1);
+		single_key = key;
+		channel_name = channel_name.substr(0, posKey);
+	}
+    if(channel_name.find(',') != std::string::npos)
+	{
+		single_channel_name = channel_name.substr(0,channel_name.find(','));
+		if(key.find(',') != std::string::npos)
+		{
+			single_key = key.substr(0, key.find(','));
+			key = " "+key.substr(key.find(',')+1);
+		}
+		else if(!key.empty())
+		{
+			single_key = key;
+			key = "";
+		}
+		command_join("/JOIN "+ channel_name.substr(channel_name.find(",")+1)+key, fd);
+		channel_name = single_channel_name ;
+	}
     if (channel_list.find(channel_name) != channel_list.end())
     {
+		if(channel_list[channel_name].has_key)
+		{
+			if(single_key.empty() || single_key != channel_list[channel_name].key)
+				return(SendToClient(fd, "Wrong password key! Channel is protected.\r\n"));
+		}
         if (channel_list[channel_name].inv_only == true)
         {
             if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
@@ -91,6 +114,8 @@ void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
 	{
         newChannel(channel_name, fd);
 		SendToClient(fd, "You created channel '"+channel_name+"'\r\n");
+		if(!single_key.empty())
+			setPassword(fd, single_key, channel_name, "+");
 	}
 }
 
