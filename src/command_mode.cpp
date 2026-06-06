@@ -152,9 +152,16 @@ void Server::setPassword(int fd, std::string pass, std::string name, std::string
 	}
 	else if (opt[0] == '-')
 	{
-		channel_list[name].has_key = false;
-		channel_list[name].key = "";
-		SendToClient(fd, "Channel password not active.\r\n");
+		if(!channel_list[name].has_key)
+			SendToClient(fd, "Channel is not password protected.\r\n");
+		else
+		{
+			if(pass != channel_list[name].key)
+				return(SendToClient(fd, "Wrong password. Can't remove password protection.\r\n"));
+			channel_list[name].has_key = false;
+			channel_list[name].key = "";
+			SendToClient(fd, "Channel password protection deactivated.\r\n");
+		}	
 	}	
 }
 
