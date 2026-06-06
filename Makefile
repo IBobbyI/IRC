@@ -6,7 +6,7 @@
 #    By: sben-has <sben-has@student.42nice.fr>      +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/03/05 10:36:36 by boschwie          #+#    #+#              #
-#    Updated: 2026/06/02 11:40:48 by sben-has         ###   ########.fr        #
+#    Updated: 2026/06/06 12:19:40 by sben-has         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -38,7 +38,7 @@ SERVER_SRC	:= $(addprefix $(SRC_DIR)/, $(SERVER_SRCS))
 SERVER_OBJ	:= $(patsubst $(SRC_DIR)/%.cpp,$(BUILD_DIR)/%.o,$(SERVER_SRC))
 
 CC			:= c++
-CFLAGS		:= -Wall -Wextra -Werror -std=c++98 -Wshadow -Wno-shadow
+CFLAGS		:= -Wall -Wextra -Werror -std=c++98 -Wshadow -Wno-shadow -g3
 CPPFLAGS	:= $(INC:%=-I%)
 
 LDFLAGS		:= $(addprefix -L,$(dir $(LIB_TARGET)))

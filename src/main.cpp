@@ -4,7 +4,10 @@
 int	main(int argc, char *argv[])
 {
 	if (argc < 3)
+	{
 		error_msg("Please enter port number first and a password (digits) !");
+		return 1;
+	}
 	int			port = StringToInt(argv[1]);
 	std::string	pass = argv[2];
 
@@ -13,7 +16,7 @@ int	main(int argc, char *argv[])
 	if (port == -1)
 	{
 		error_msg("Please enter a positive port number and a valid password !");
-		return (0);
+		return (1);
 	}
 
 	Server server(port, pass);

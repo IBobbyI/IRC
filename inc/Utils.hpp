@@ -33,7 +33,7 @@
 # define SHOW_CURSOR	(std::string)"\033[?25h"
 # define CLEAR_LINE	(std::string)"\033[K"
 
-void		error_msg(std::string str);
+void		error_msg(const char* str);
 void		write_msg(std::string str);
 std::string IntToString(int n);
 bool        isNumbers(std::string s);

@@ -4,7 +4,7 @@
 #include <ctime>
 #include <cstring>
 
-void	error_msg(std::string str)
+void	error_msg(const char* str)
 {
 	std::cout << BOLD << RED << "Error:" << DEFAULT << "\n >  "<< str << std::endl;
 	exit(1);
