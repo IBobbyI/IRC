@@ -41,6 +41,8 @@ class Server
 		void	disconnectClient(int x);
 		void	shutdownServer();
 		void	setUserAcces(int fd, std::string input);
+		void	changeNickname(int fd, std::string name);
+		bool	checkNicknameClients(int fd, std::string nick);
 		void	monitor();
 
 		void	newChannel(std::string name, int fd);
@@ -65,7 +67,7 @@ class Server
 		std::string getChannelInvited(std::string name);
 		std::string getChannelInfo(std::string name);
 		std::string	getHelperMessage(int c);
-		void	changeNickname(int fd, std::string name);
+
 
 		// ALL COMMANDS FUNCTIONS
 		void    command_join(std::string input, int fd);

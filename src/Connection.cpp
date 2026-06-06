@@ -85,6 +85,8 @@ void Server::command_setInfos(int fd, std::string input, Client& client)
 	{
 		if (!client.checkNickname(input))
         	SendToClient(fd, "Invalid nickname.\n Please enter valide nickname:\r\n >");
+		else if (!checkNicknameClients(fd, input))
+			return(SendToClient(fd, "Please enter valide nickname:\r\n >"));
 		else
 		{
 			client.setNickname(input);

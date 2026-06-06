@@ -97,6 +97,20 @@ void	Server::disconnectClient(int x)
 	_idxFd--;
 }
 
+bool Server::checkNicknameClients(int fd, std::string nick)
+{
+	std::map<int, Client>::iterator it;
+	for(it = _clientTab.begin(); it != _clientTab.end(); it++)
+	{
+		if(it->second.getNickname() == nick)
+		{
+			SendToClient(fd," Nickname already exists!\r\n");
+			return(false);
+		}
+	}
+	return(true);
+}
+
 void	Server::SendSDMessage(std::string message)
 {
 	std::map<int, Client>::iterator it = _clientTab.begin();

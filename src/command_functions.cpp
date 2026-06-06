@@ -182,6 +182,8 @@ void	Server::command_nick(std::string input, int fd)
 		std::string new_name = input.substr(pos+1);
 		if(!_clientTab[fd].checkNickname(new_name))
 			SendToClient(fd, "Invalid nickname. (max 9 characters)\n Try another one.\r\n");
+		else if (!checkNicknameClients(fd, new_name))
+			return;
 		else
 			changeNickname(fd, new_name);
 	}
