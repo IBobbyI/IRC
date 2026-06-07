@@ -124,7 +124,7 @@ void	Server::SendSDMessage(std::string message)
 void	Server::shutdownServer()
 {
 	// Message to say "SERVER IS CLOSING"
-	SendSDMessage("Server is closing ! Bye bye o7\n(Press enter to leave)\r\n");
+	SendSDMessage("Server is closing ! Bye bye o7\r\n");
 
 	// Close all clients and clear _clientTab
 	for (size_t i = 1; i < _fds.size(); i++)

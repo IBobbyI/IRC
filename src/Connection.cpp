@@ -38,6 +38,39 @@ void Server::command_pass(int fd, std::string input, Client& client)
 	}
 }
 
+// void Server::command_pass(int fd, std::string input, Client& client)
+// {
+// 	if(client.getCurrentInput() == Client::EMPTY)
+// 	{
+// 		size_t	pos = input.find(' ');
+// 		std::string	command = input.substr(1, pos - 1);
+// 		std::string	password = input.substr(pos);
+
+// 		if (command != "/PASS" && command != "PASS")
+// 			SendToClient(fd, "Please use command 'PASS' to connect to server!\r\n >");
+// 		if (command == "/PASS" || command == "PASS")
+// 		{
+// 			if (client.checkPass(_password, password))
+// 				client.setCurrentInput(Client::PASS);
+// 		}
+// 	}
+// 	else if(client.getCurrentInput() == Client::PASS)
+// 	{
+// 		if(!client.checkPass(_password, input))
+// 		{
+// 			SendToClient(fd, "Wrong password!\r\n");
+// 			SendToClient(fd, "Use /PASS again.\r\n >");
+// 		}
+// 		else
+// 		{
+// 			client.setAcces(Client::USER_);
+// 			client.setCurrentInput(Client::EMPTY);
+// 			SendToClient(fd, "You are connected to server!\r\n");
+// 			SendToClient(fd, "Use 'USER' and 'NICK' to set user infos!\r\n >");
+// 		}
+// 	}
+// }
+
 void Server::command_setInfos(int fd, std::string input, Client& client)
 {
 	if(client.getCurrentInput() == Client::EMPTY || client.getCurrentInput() == Client::OTHER)

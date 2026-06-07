@@ -329,7 +329,6 @@ void    Server::command_quit(std::string input, int fd)
 		if (_fds[i].fd == fdToClose)
 		{
 			s = true;
-			SendToClient(fd, "Press Enter to quit.\r\n");
 			disconnectClient(i);
 		}
 		i++;
