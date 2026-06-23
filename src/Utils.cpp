@@ -84,16 +84,16 @@ std::string formatStructuredMessage(MessageType type, const std::string &sender,
 			ss << "[SERVER] ";
 			break;
 		case MT_JOIN:
-			if (!sender.empty()) ss << sender << " has joined ";
+			if (!sender.empty()) ss << sender << " has joined the server !";
 			if (!target.empty()) ss << target << " ";
 			break;
 		case MT_LEAVE:
-			if (!sender.empty()) ss << sender << " has left ";
+			if (!sender.empty()) ss << sender << " has left the server.";
 			if (!target.empty()) ss << target << " ";
 			break;
 		case MT_CHANNEL:
-			if (!target.empty()) ss << target << ": ";
-			if (!sender.empty()) ss << sender << ": ";
+			if (!target.empty()) ss << "[" << target << "] ";
+			if (!sender.empty()) ss << "[" << sender << "] ";
 			break;
 		case MT_PRIVATE:
 			ss << "[PM] ";

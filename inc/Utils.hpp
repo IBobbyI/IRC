@@ -20,6 +20,7 @@
 # define YELLOW		(std::string)"\033[1;33m"
 # define DEFAULT	(std::string)"\033[0m"
 # define BOLD		(std::string)"\033[1m"
+# define LILAC   	(std::string)"\033[95m"
 
 # define MAGENTA	(std::string)"\033[35m"
 # define CYAN		(std::string)"\033[36m"

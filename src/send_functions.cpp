@@ -41,6 +41,8 @@ void	Server::SendToClient(int fd, const std::string &message)
 
 void	Server::SendToAll(int senderfd, const std::string& message)
 {
+	if(message.empty())
+		return;
 	// route through structured formatter with sender info
 	std::string sender_name = "";
 	std::map<int, Client>::iterator it = _clientTab.find(senderfd);

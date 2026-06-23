@@ -5,14 +5,6 @@
 
 #define MAX_CLIENTS 100
 
-// Add parse for JOIN and PRIVMSG command (Xchat)
-	// in readinput (utils.cpp)
-		// If JOIN (or PRIVMSG)
-			// skip space and search for channel name
-
-// Create a Channel struct (or class ?)
-	// Name / Topic / All modes / Members list / Operator list / Invited list
-
 struct channel
 {
 	std::string			name;

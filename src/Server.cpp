@@ -34,7 +34,6 @@ Server::Server(int port, std::string pass)
 Server::~Server()
 {
 	close(_serverFd);
-	// free(pollfd);
 }
 
 int	Server::getPort()
@@ -81,11 +80,10 @@ void	Server::disconnectClient(int x)
 	std::string nick = "";
 	if (it != _clientTab.end())
 		nick = it->second.getNickname();
+	else
+		return;
 
-	std::string announce = nick + " has disconnected";
-	// announce to others (exclude the disconnecting fd)
-	SendFormattedToAll(fdToClose, MT_LEAVE, nick, "", announce, YELLOW);
-
+	SendFormattedToAll(fdToClose, MT_LEAVE, nick, "", "", YELLOW);
 	removeClientFromChannel(fdToClose);
 	check_empty_channel(fdToClose);
 	close(fdToClose);
@@ -105,7 +103,7 @@ bool Server::checkNicknameClients(int fd, std::string nick)
 	{
 		if(it->second.getNickname() == nick)
 		{
-			SendToClient(fd," Nickname already exists!\r\n");
+			SendFormattedToClient(fd, MT_ERROR, "","","Nickname already exists!\r\n", RED);
 			return(false);
 		}
 	}
@@ -117,7 +115,7 @@ void	Server::SendSDMessage(std::string message)
 	std::map<int, Client>::iterator it = _clientTab.begin();
 	while (it != _clientTab.end())
 	{
-		SendToClient(it->first, message);
+		SendFormattedToClient(it->first,MT_SERVER, "","", message, YELLOW);
 		it++;
 	}
 }
@@ -246,7 +244,7 @@ void    Server::command_helpbot(std::string input, int fd)
 
 	if (firstPos == std::string::npos)
 	{
-		message = "Hey ! Just type /HELPBOT [command_name] and i will tell you how to use this command !\r\n";
+		message = "Hey ! Just type /HELPBOT [command_name] and I will tell you how to use this command !\r\n";
 		SendToClient(fd, message);
 	}
 	else
