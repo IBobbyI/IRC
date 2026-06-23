@@ -194,9 +194,23 @@ USER username
 
 ```
 /JOIN channel_name : create or join channel_name;
+/JOIN channel_name1,channel_nameX : create or join multiple channel_name;
+/JOIN channel_name1 password : create or join channel_name and set or enter password;
 /LEAVE channel_name : leave channel_name;
-/LIST channel_name : list all channels on server;
-/LIST channel_name : list all channels on server;
+/LIST channel : list all channels on server;
+/LIST client : list all clients on server;
+/INFO channel_name : list infos about channel_name;
+/INFO client_name : list infos about client_name;
+/NICK new_nickname : set nickname as new_nickname;
+/MSG client_name 'message' : send 'message' to client_name;
+/MSG channel_name 'message' : send 'message' to channel_name;
+/KICK client_name channel_name : kick out client_name from chanel_name;
+/INVITE client_name channel_name : invite client_name in chanel_name;
+/QUIT : quit the server;
+/TOPIC channel_name : display channel_name topic;
+/TOPIC channel_name new_topic: set channel_name topic as new_topic;
+/HELPBOT commande : give infos about command;
+/MODE : set mode for channel;
 ```
 
 ---
