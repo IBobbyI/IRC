@@ -203,3 +203,21 @@ void Server::removeClientFromChannel(int fd)
 			channel_list[channel].invite_list.erase(fd);
 	}
 }
+
+void Server::check_empty_channel(int fd)
+{
+	std::map<std::string, channel>::iterator it= channel_list.begin();
+
+	while (it != channel_list.end())
+	{
+    	std::map<std::string, channel>::iterator current = it;
+    	++it;
+
+    	if (current->second.members.empty())
+    	{
+
+       		SendToClient(fd,"Channel '" +current->first+ "' is now empty and is removed from server channel.\r\n");
+        	channel_list.erase(current);
+    	}
+	}
+}

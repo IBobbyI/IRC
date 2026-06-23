@@ -87,6 +87,7 @@ void	Server::disconnectClient(int x)
 	SendFormattedToAll(fdToClose, MT_LEAVE, nick, "", announce, YELLOW);
 
 	removeClientFromChannel(fdToClose);
+	check_empty_channel(fdToClose);
 	close(fdToClose);
 	if (it != _clientTab.end())
 		_clientTab.erase(it);

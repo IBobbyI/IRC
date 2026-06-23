@@ -3,9 +3,9 @@
 int		Server::defineCommand(std::string command)
 {
 	int i = 0;
-	std::string list[11] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT", "TOPIC"};
+	std::string list[12] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT", "TOPIC", "LEAVE"};
 
-    while (i < 11)
+    while (i < 12)
     {
         if (command == list[i])
             return (i);
@@ -29,8 +29,8 @@ bool    Server::checkCommands(std::string input, int fd)
 		return (false);
 
     std::string channel_name, client_name, message, command;
-	void (Server::*tab[11])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
-	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic};
+	void (Server::*tab[12])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic, &Server::command_leave};
 
     size_t end_command_name = input.find(' ', 1);
     if (end_command_name == std::string::npos)
@@ -46,7 +46,7 @@ bool    Server::checkCommands(std::string input, int fd)
 	return false;
 }
 
-void	Server::command_join(std::string input, int fd) // Add the key mode to JOIN
+void	Server::command_join(std::string input, int fd)
 {
 	std::string channel_name, message, msg, key, single_channel_name, single_key;
 	size_t pos = input.find(' ');
@@ -261,6 +261,7 @@ void	Server::command_kick(std::string input, int fd)
 			{
 				channel_list[channel_name].members.erase(fdToKick);
 				SendToClient(fdToKick, "You have been kicked from " + channel_name + " \r\n");
+				check_empty_channel(fd);
 			}
 			else
 				SendToClient(fd, "Wrong Client name\r\n");
@@ -324,6 +325,8 @@ void    Server::command_quit(std::string input, int fd)
 		return;
 	}
 
+	removeClientFromChannel(fdToClose);
+	check_empty_channel(fd);
 	while (i < _fds.size() && s == false)
 	{
 		if (_fds[i].fd == fdToClose)
@@ -380,4 +383,33 @@ void    Server::command_topic(std::string input, int fd)
 			SendToChannel(channel_name, "Topic -> ["+channel_name+"] :"+new_topic+"\r\n" , fd);
 		}
 	}
+}
+
+void	Server::command_leave(std::string input, int fd)
+{
+	std::string channel_name;
+	size_t pos = input.find(' ');
+
+	if (pos == std::string::npos || pos+1 >= input.size() || input.find(' ', pos+1) != std::string::npos)
+	{
+		SendToClient(fd, "Usage: /LEAVE channel_name");
+		return;
+	}
+
+    channel_name = input.substr(pos+1);
+  
+	if(!isMember(channel_name, fd))
+	{
+		SendToClient(fd, "You are not a members of '"+channel_name+"'\r\n");
+		return;
+	}
+
+	if(isMember(channel_name, fd))
+		channel_list[channel_name].members.erase(fd);
+	if(isOperator(channel_name, fd))
+		channel_list[channel_name].operators.erase(fd);
+	if (isInvited(channel_name, fd))
+		channel_list[channel_name].invite_list.erase(fd);
+	SendToClient(fd, "You left ["+channel_name+"]\r\n");
+	check_empty_channel(fd);
 }

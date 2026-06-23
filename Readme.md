@@ -179,12 +179,25 @@ USER username
 | /NICK   | Set or change nickname       |
 | /USER   | Register a user              |
 | /JOIN   | Join a channel or create one |
-| LEAVE   | Leave a channel              |
+| /LEAVE  | Leave a channel              |
 | /MSG 	  | Send a private message       |
 | /KICK   | Remove a user from a channel |
 | /INVITE | Invite a user to a channel   |
 | /TOPIC  | Set or view a channel topic  |
 | /MODE   | Manage channel modes         |
+| /LIST   | list all channels or clients |
+| /INFO   | infos on channels or clients |
+
+---
+
+## Usage Commands
+
+```
+/JOIN channel_name : create or join channel_name;
+/LEAVE channel_name : leave channel_name;
+/LIST channel_name : list all channels on server;
+/LIST channel_name : list all channels on server;
+```
 
 ---
 

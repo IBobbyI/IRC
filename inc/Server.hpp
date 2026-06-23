@@ -85,6 +85,7 @@ class Server
 		void    command_pass(int fd, std::string input, Client& client);
 		void    command_notFound(int fd);
 		void    command_setInfos(int fd, std::string input, Client& client);
+		void	command_leave(std::string input, int fd);
 
 		bool	checkModes(int fd, size_t pos3, std::string input, std::string channel, std::string opt);
 		void	selectMode(int fd, size_t pos3, std::string input, std::string channel, std::string opt);
@@ -94,6 +95,7 @@ class Server
 		void 	setOperator(int fd,std::string channel, std::string name, std::string opt);
 		void 	setTopic(int fd, std::string name, std::string opt);
 		void 	removeClientFromChannel(int fd);
+		void 	check_empty_channel(int fd);
 	
 
 	
