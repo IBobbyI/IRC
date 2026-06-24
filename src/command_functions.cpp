@@ -16,11 +16,12 @@ int		Server::defineCommand(std::string command)
 
 bool    Server::checkCommands(std::string input, int fd)
 {
-	Client &client = _clientTab[fd];
+	// Client &client = _clientTab[fd];
 	if(client.getAcces() != Client::ALL_)
 	{
-		setUserAcces(fd, input);
-		return (false);
+		setHexchatInfos();
+		// setUserAcces(fd, input);
+		// return (false);
 	}
 		
 	if (input[0] != '/')

@@ -181,7 +181,6 @@ int	StringToInt(std::string s)
 	return (res);
 }
 
-// Make this readUsername only
 std::string	readInput(int fd)
 {
 	std::string	input;
@@ -189,11 +188,8 @@ std::string	readInput(int fd)
 	int			n = recv(fd, buffer, sizeof(buffer), 0);
 
 	if (n > 0)
-	{
 		input.append(buffer, n);
-		// std::cout << "New user is " << input << std::endl;
-	}
-	else if (n == 0) //peer closed connection
+	else if (n == 0)
 		input.clear();
 	else
 	{
@@ -209,5 +205,6 @@ std::string	readInput(int fd)
 		return ("(NULL)");
 	if (!input.empty() && (input[input.size() - 1] == '\n' || input[input.size() - 1] == '\r'))
 		input.erase(input.size() - 1);
+	write_msg("input is: {"+input+"}\r\n");
 	return(input);
 }

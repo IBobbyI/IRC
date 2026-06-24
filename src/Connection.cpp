@@ -181,3 +181,25 @@ std::string	Server::readMessage(int fd)
 		displayMessage(fd, input);
 	return (input);
 }
+
+void Server::setHexchatInfos(std::string input)
+{
+	if(input.find("PASS"))
+	{
+		if(!client.checkPass(_password, input.substr(input.find(' ')+1)))
+			SendFormattedToClient(fd,MT_ERROR, "", "", "Wrong password!\r\n", RED);
+		else
+			client.setAcces(Client::USER_);
+	}
+	else if (input.find("NICK"))
+	{
+		if (!client.checkNickname(input))
+			SendFormattedToClient(fd, MT_ERROR, "", "", "Invalide Nickname!\r\n", RED);
+		else
+		{
+			client.setNickname(input.find);
+			client.setCurrentInput(Client::OTHER);
+		}
+	}
+	else if (input.find("USER"))
+}

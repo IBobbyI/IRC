@@ -150,7 +150,7 @@ void	Server::connectClient()
 
 	Client n(_idxFd, clientFd);
 	_clientTab[clientFd] = n;
-	_clientTab[clientFd].connexionMessage();
+	// _clientTab[clientFd].connexionMessage();
 
 	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1)
 		error_msg("Client Fcntl failed");
@@ -162,6 +162,7 @@ void	Server::connectClient()
 	_fds.push_back(client_fd);
 
 	_idxFd++;
+	write_msg("Client connected!\r\n");
 }
 
 // ----------------------------------------------------------------------------------------------------------
@@ -329,7 +330,7 @@ void	Server::monitor()
 				x--;
 			}
 		}
-		this->renderUI();
+		// this->renderUI();
 	}
 	shutdownServer();
 }
