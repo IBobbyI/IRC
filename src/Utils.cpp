@@ -77,7 +77,7 @@ std::string formatMessageFull(const std::string &text, const std::string &color,
 std::string formatStructuredMessage(MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color, bool useColor)
 {
 	std::ostringstream ss;
-	ss << "[" << timestamp() << "] ";
+	// ss << "[" << timestamp() << "] ";
 	switch (type)
 	{
 		case MT_SERVER:
@@ -116,8 +116,10 @@ std::string formatStructuredMessage(MessageType type, const std::string &sender,
 	ss << text;
 	std::string out = ss.str();
 	out = ensureCRLF(out);
-	if (useColor && !color.empty())
-		return colorize(color, out);
+	// if (useColor && !color.empty())
+	// 	return colorize(color, out);
+	(void)color;
+	(void)useColor;
 	return (out);
 }
 
@@ -203,8 +205,8 @@ std::string	readInput(int fd)
 	}
 	if(input.size() == 1 && input[0] == '\n')
 		return ("(NULL)");
-	if (!input.empty() && (input[input.size() - 1] == '\n' || input[input.size() - 1] == '\r'))
-		input.erase(input.size() - 1);
-	write_msg("input is: {"+input+"}\r\n");
+	if (!input.empty() && input[input.size() - 1] == '\n')
+		input.erase(input.size() - 2);
+	write_msg(input);
 	return(input);
 }

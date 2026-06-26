@@ -96,6 +96,7 @@ class Server
 		bool		checkCommands(std::string input, int fd);
 		void 		displayMessage(int fd, std::string input);
 		void		accessChat(Client& client, int fd);
+		void		setHexchatInfos(std::string input, int fd);
 		static void	handle_sigint(int sig);
 		void		SendSDMessage(std::string message);
 

@@ -43,6 +43,16 @@ int	Client::getIdx()
 	return (_idx);
 }
 
+std::string	Client::getPass()
+{
+	return (_pass);
+}
+
+void	Client::setPass(std::string pass)
+{
+	_pass = pass;
+}
+
 std::string	Client::getUsername()
 {
 	return (_userName);
@@ -161,8 +171,8 @@ void	Client::setUsername(std::string origin)
 void	Client::connexionMessage()
 {
 
-    SendToSelf(":: Accessing the server ::\r\n\n");
-    SendToSelf("To fully connect use 'PASS' to enter password.\r\n >");
+    // SendToSelf(":: Accessing the server ::\r\n\n");
+    SendToSelf("use '/PASS' to enter password.\r\n >");
 }
 
 void	Client::appendOut(const std::string &s)

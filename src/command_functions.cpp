@@ -16,30 +16,31 @@ int		Server::defineCommand(std::string command)
 
 bool    Server::checkCommands(std::string input, int fd)
 {
-	// Client &client = _clientTab[fd];
+	Client &client = _clientTab[fd];
 	if(client.getAcces() != Client::ALL_)
 	{
-		setHexchatInfos();
-		// setUserAcces(fd, input);
-		// return (false);
+		setHexchatInfos(input, fd);
+		return (false);
 	}
-		
-	if (input[0] != '/')
-		return true;
+
+	size_t pos = input.find(" ");
+	std::string first_arg;
+	if(pos != std::string::npos)
+		first_arg = input.substr(0, pos);
+	else
+		first_arg = input;
+
+	if(defineCommand(first_arg) == -1)
+		return (true);
 	else if (input.size() == 1)
 		return (false);
 
+	write_msg("commande "+first_arg+" called!\n");
     std::string channel_name, client_name, message, command;
 	void (Server::*tab[12])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
 	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic, &Server::command_leave};
 
-    size_t end_command_name = input.find(' ', 1);
-    if (end_command_name == std::string::npos)
-        command = input.substr(1);
-    else
-        command = input.substr(1, (end_command_name - 1));
-    int c = defineCommand(command);
-
+    int c = defineCommand(first_arg);
 	if (c == -1)
 		command_notFound(fd);
 	else
@@ -192,24 +193,18 @@ void	Server::command_msg(std::string input, int fd)
 
 void	Server::command_nick(std::string input, int fd)
 {
-	std::string new_name = input.substr(5);
+	write_msg("before: ["+_clientTab[fd].getNickname()+"]");
 
 	size_t pos = input.find(' ');
-	if (pos == std::string::npos || pos+1 == input.size())
-		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /NICK [new_nickname]\r\n", GREEN);
-	else if (input.find(' ', pos+1) != std::string::npos)
-		SendFormattedToClient(fd, MT_ERROR, "", "", "No space in nickname allowed.\r\n", RED);
+	std::string new_name = input.substr(pos+1);
+	write_msg("nick is:["+new_name+"]");
+	if(!_clientTab[fd].checkNickname(new_name))
+		SendFormattedToClient(fd, MT_ERROR, "", "", "Invalid nickname. (max 9 characters)\n Try another one.\r\n", RED);
+	else if (!checkNicknameClients(fd, new_name))
+		return;
 	else
-	{
-		std::string new_name = input.substr(pos+1);
-		if(!_clientTab[fd].checkNickname(new_name))
-			SendFormattedToClient(fd, MT_ERROR, "", "", "Invalid nickname. (max 9 characters)\n Try another one.\r\n", RED);
-		else if (!checkNicknameClients(fd, new_name))
-			return;
-		else
-			changeNickname(fd, new_name);
+		changeNickname(fd, new_name);
 	}
-}
 
 void	Server::command_list(std::string input, int fd)
 {
@@ -220,7 +215,7 @@ void	Server::command_list(std::string input, int fd)
 		return;
 	}
 
-    std::string arg = input.substr(firstPos+1);
+    std::string arg = input.substr(firstPos+1, input.size()-firstPos-2);
     if (arg == "channel")
         SendListChannel(fd);
     else if (arg == "client")

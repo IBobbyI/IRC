@@ -182,24 +182,46 @@ std::string	Server::readMessage(int fd)
 	return (input);
 }
 
-void Server::setHexchatInfos(std::string input)
+void Server::setHexchatInfos(std::string input, int fd)
 {
-	if(input.find("PASS"))
+	Client &client = _clientTab[fd];
+	size_t p_user, p_nick, p_pass;
+
+	p_user = input.find("USER") ;
+	p_nick = input.find("NICK") ;
+	p_pass = input.find("PASS");
+	
+	if(p_user != std::string::npos)
 	{
-		if(!client.checkPass(_password, input.substr(input.find(' ')+1)))
-			SendFormattedToClient(fd,MT_ERROR, "", "", "Wrong password!\r\n", RED);
-		else
-			client.setAcces(Client::USER_);
+		size_t pos= p_user+5;
+		std::string user = input.substr(pos);
+		size_t pos2= user.find(" ");
+		client.setUsername(user.substr(0, pos2));
 	}
-	else if (input.find("NICK"))
+	if(p_nick != std::string::npos)
 	{
-		if (!client.checkNickname(input))
-			SendFormattedToClient(fd, MT_ERROR, "", "", "Invalide Nickname!\r\n", RED);
+		size_t pos= p_nick+5;
+		std::string nick = input.substr(pos);
+		size_t pos2= nick.find("\n");
+		client.setNickname(nick.substr(0, pos2));
+	}
+	if(p_pass != std::string::npos && client.getPass().empty())
+	{
+		std::string pass = input.substr(p_pass+5);
+		if(pass != _password)
+		{
+			SendToClient(fd, "Wrong passWord !\r\n");
+			return;
+		}
 		else
 		{
-			client.setNickname(input.find);
-			client.setCurrentInput(Client::OTHER);
+			client.setPass(pass);
+			SendToClient(fd, "You can now join channel !\r\n");
 		}
+
+		if(!client.getUsername().empty() && !client.getNickname().empty() && !client.getPass().empty())
+			client.setAcces(Client::ALL_);
 	}
-	else if (input.find("USER"))
+	if(client.getPass().empty())
+		SendToClient(fd, "Use '/PASS' to add password before joining channel\r\n");
 }

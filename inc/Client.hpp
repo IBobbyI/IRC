@@ -31,6 +31,7 @@ class Client
 
 		int			getIdx();
 		int			getFd();
+		std::string	getPass();
 		std::string	getUsername();
     	std::string getPrintableUsername();
 		std::string	getNickname();
@@ -39,6 +40,7 @@ class Client
 		INPUT		getCurrentInput();
 
 		void	connexionMessage();
+		void	setPass(std::string pass);
 		void	setUsername(std::string origin);
 		bool    checkPass(std::string origin, std::string pass);
 		bool    checkUsername(std::string user);
@@ -64,6 +66,7 @@ class Client
 		std::string	_userName;
 		std::string	_nickName;
 		std::string	_outBuffer;
+		std::string	_pass;
 		bool		_wantsAnsi;
 		LEVEL		_acces;
 		INPUT 		_currentInput;
