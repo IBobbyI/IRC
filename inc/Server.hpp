@@ -4,6 +4,13 @@
 #include "Client.hpp"
 
 #define MAX_CLIENTS 100
+#define RPL_WELCOME 001
+#define RPL_YOURHOST 002
+#define RPL_TOPIC 332
+#define RPL_NOTOPIC 331
+#define ERR_NOSUCHCHANNEL 403
+#define RPL_NAMREPLY 353
+
 
 struct channel
 {
@@ -107,6 +114,9 @@ class Server
 
 		int	getPort();
 		int	getFd();
+
+		void	replyMessage(int fd, int seq, Client  client, std::string channel, std::string topic);
+
 
 		
 	private:

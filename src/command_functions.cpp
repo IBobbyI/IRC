@@ -35,7 +35,6 @@ bool    Server::checkCommands(std::string input, int fd)
 	else if (input.size() == 1)
 		return (false);
 
-	write_msg("commande "+first_arg+" called!\n");
     std::string channel_name, client_name, message, command;
 	void (Server::*tab[12])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
 	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic, &Server::command_leave};
@@ -50,6 +49,7 @@ bool    Server::checkCommands(std::string input, int fd)
 
 void	Server::command_join(std::string input, int fd)
 {
+	Client &client = _clientTab[fd];
 	std::string channel_name, message, msg, key, single_channel_name, single_key;
 	size_t pos = input.find(' ');
 
@@ -112,13 +112,18 @@ void	Server::command_join(std::string input, int fd)
 		}
         else
             channel_list[channel_name].members.insert(fd);
-		SendFormattedToClient(fd, MT_SERVER, "", "", "You joined channel '"+channel_name+"'\r\n", LILAC);
-		SendFormattedToChannel(channel_name, MT_CHANNEL, fd, "Joined the channel!", LILAC);
+		SendToClient(fd, ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver JOIN :"+channel_name+"\r\n");
+		replyMessage(fd, 331, _clientTab[fd], channel_name, "");
+		replyMessage(fd, 353, _clientTab[fd], channel_name, "");
+		replyMessage(fd, 366, _clientTab[fd], channel_name, "");
     }
     else
 	{
         newChannel(channel_name, fd);
-		SendColoredToClient(fd, LILAC,"You created channel '"+channel_name+"'\r\n");
+		SendToClient(fd, ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver JOIN :"+channel_name+"\r\n");
+		replyMessage(fd, 331, _clientTab[fd], channel_name, "");
+		replyMessage(fd, 353, _clientTab[fd], channel_name, "");
+		replyMessage(fd, 366, _clientTab[fd], channel_name, "");
 		if(!single_key.empty())
 			setPassword(fd, single_key, channel_name, "+");
 	}

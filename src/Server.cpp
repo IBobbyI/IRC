@@ -378,3 +378,36 @@ void	Server::handle_sigint(int sig)
 	(void)sig;
 	_server_sigint = 1;
 }
+
+// void	Server::replyMessage(int fd, int seq, Client client)
+// {
+// 	std::string msg;
+
+// 	if(seq == 001)
+// 		msg = "Welcome to the Internet Relay Network "+client.getNickname()+"!"+client.getUsername()+"@<host>\r\n";
+// 	else if(seq == 002)
+// 		msg = "Your host is ircserver, running version <1.0>\r\n";
+// 	else if
+		
+// 	SendToClient(fd, msg);
+// }
+
+void	Server::replyMessage(int fd, int seq, Client client, std::string channel, std::string topic)
+{
+	std::string msg;
+
+	if(seq == 001)
+		msg = "Welcome to the Internet Relay Network "+client.getNickname()+"!"+client.getUsername()+"@ircserver\r\n";
+	else if(seq == 002)
+		msg = "Your host is ircserver, running version 1.0\r\n";
+	else if (seq == 332)
+		msg = channel+" :"+topic+"\r\n";
+	else if (seq == 331)
+		msg = ":ircserver 331 "+client.getNickname()+" "+channel+" :no topic is set\r\n";
+	else if(seq == 353)
+		msg =  ":ircserver 353 "+client.getNickname()+" = #"+channel+" :"+getChannelMembers(channel)+"\r\n";
+	else if (seq == 366)
+		msg = ":ircserver 366 "+client.getNickname()+" "+channel+" :End of /NAMES list.\r\n";
+		
+	SendToClient(fd, msg);
+}

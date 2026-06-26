@@ -92,6 +92,8 @@ std::string Server::getChannelMembers(std::string channel_name)
 	while (it != channel_list[channel_name].members.end())
 	{
 		name = _clientTab[*it].getNickname();
+		if(isOperator(channel_name,_clientTab[*it].getFd()))
+			list.append("@");
 		list.append(name);
 		it++;
 		if (it != channel_list[channel_name].members.end())

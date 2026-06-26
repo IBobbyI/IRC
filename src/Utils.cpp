@@ -210,3 +210,5 @@ std::string	readInput(int fd)
 	write_msg(input);
 	return(input);
 }
+
+
