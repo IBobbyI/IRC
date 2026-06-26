@@ -3,7 +3,7 @@
 int		Server::defineCommand(std::string command)
 {
 	int i = 0;
-	std::string list[12] = {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT", "TOPIC", "LEAVE"};
+	std::string list[12] = {"JOIN", "PRIVMSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT", "TOPIC", "LEAVE"};
 
     while (i < 12)
     {
@@ -132,6 +132,7 @@ void	Server::command_join(std::string input, int fd)
 
 void	Server::command_msg(std::string input, int fd)
 {
+	write_msg("PRIVATE MSG CALLED\r\n");
     std::string message, channel_name, sender_name, cutInput;
 	size_t firstPos, secondPos;
 
@@ -150,7 +151,10 @@ void	Server::command_msg(std::string input, int fd)
     }
 
 	channel_name = input.substr(firstPos+1, secondPos-firstPos-1);
-	message = input.substr(secondPos+1);
+	// message = input.substr(secondPos+1);
+
+	size_t pos = input.find(":");
+	message = input.substr(pos+1);
 
 	if(isClient(channel_name) != -1 && channel_list.find(channel_name) != channel_list.end())
 	{
@@ -183,7 +187,8 @@ void	Server::command_msg(std::string input, int fd)
     }
     else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
     {
-		SendFormattedToChannel(channel_name, MT_CHANNEL, fd, message, BLUE);
+		// SendFormattedToChannel(channel_name, MT_CHANNEL, fd, message, BLUE);
+		SendToChannel(channel_name, ":"+_clientTab[fd].getNickname()+"!"+_clientTab[fd].getUsername()+"@host PRIVMSG "+channel_name+" "+message, fd);
     }
 	else if (channel_list.find(channel_name) != channel_list.end() && !isMember(channel_name, fd))
     {
