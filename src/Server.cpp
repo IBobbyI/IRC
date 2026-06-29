@@ -98,12 +98,13 @@ void	Server::disconnectClient(int x)
 
 bool Server::checkNicknameClients(int fd, std::string nick)
 {
+	Client &client = _clientTab[fd];
 	std::map<int, Client>::iterator it;
 	for(it = _clientTab.begin(); it != _clientTab.end(); it++)
 	{
 		if(it->second.getNickname() == nick)
 		{
-			SendFormattedToClient(fd, MT_ERROR, "","","Nickname already exists!\r\n", RED);
+			SendToClient(fd, ":ircserver 433 "+client.getNickname()+" "+nick+" :Nickname is already in use");
 			return(false);
 		}
 	}
@@ -150,7 +151,6 @@ void	Server::connectClient()
 
 	Client n(_idxFd, clientFd);
 	_clientTab[clientFd] = n;
-	// _clientTab[clientFd].connexionMessage();
 
 	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1)
 		error_msg("Client Fcntl failed");

@@ -120,6 +120,34 @@ void	Server::SendFormattedToAll(int excludeFd, MessageType type, const std::stri
 	}
 }
 
+// void	Server::SendFormattedToChannel(const std::string &name, MessageType type, int senderfd, const std::string &text, const std::string &color)
+// {
+// 	std::map<std::string, channel>::iterator it = channel_list.find(name);
+// 	if (it == channel_list.end())
+// 		return;
+// 	std::set<int>::iterator itc = it->second.members.begin();
+// 	std::string sender_name = "";
+// 	std::map<int, Client>::iterator cit = _clientTab.find(senderfd);
+// 	if (cit != _clientTab.end())
+// 		sender_name = cit->second.getNickname();
+// 	while (itc != it->second.members.end())
+// 	{
+// 		if (*itc != senderfd)
+// 			SendFormattedToClient(*itc, type, sender_name, name, text, color);
+// 		++itc;
+// 	}
+// }
+
+void	Server::hexchat_msg(int fd_sender, int fd_recepter, std::string msg)
+{
+	Client &sender = _clientTab[fd_sender];
+	Client &recepter = _clientTab[fd_recepter];
+
+
+	SendToClient(fd_recepter, ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver PRIVMSG "+recepter.getNickname()+" :"+msg);
+}
+
+
 void	Server::SendFormattedToChannel(const std::string &name, MessageType type, int senderfd, const std::string &text, const std::string &color)
 {
 	std::map<std::string, channel>::iterator it = channel_list.find(name);
@@ -133,8 +161,10 @@ void	Server::SendFormattedToChannel(const std::string &name, MessageType type, i
 	while (itc != it->second.members.end())
 	{
 		if (*itc != senderfd)
-			SendFormattedToClient(*itc, type, sender_name, name, text, color);
+			hexchat_msg(senderfd, *itc, text);
+			// SendFormattedToClient(*itc, type, sender_name, name, text, color);
 		++itc;
 	}
+	(void) color;
+	(void) type;
 }
-

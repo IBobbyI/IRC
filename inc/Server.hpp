@@ -44,6 +44,8 @@ class Server
 		bool	checkNicknameClients(int fd, std::string nick);
 		void	monitor();
 
+		void	hexchat_msg(int fd_sender, int fd_recepter, std::string msg);
+		void	command_who(std::string input, int fd, std::string channel_name);
 		void	newChannel(std::string name, int fd);
 		void	SendToClient(int fd, const std::string &message);
 		void	SendColoredToClient(int fd, const std::string &color, const std::string &text);

@@ -189,6 +189,7 @@ std::string	readInput(int fd)
 	char		buffer[1024];
 	int			n = recv(fd, buffer, sizeof(buffer), 0);
 
+	input.clear();
 	if (n > 0)
 		input.append(buffer, n);
 	else if (n == 0)
@@ -197,11 +198,11 @@ std::string	readInput(int fd)
 	{
 		if (errno == EAGAIN || errno == EWOULDBLOCK)
 			{input.clear();} // no data available right now
-		else
-		{
-			write_msg("recv error");
-			input.clear();
-		}
+		// else
+		// {
+		// 	write_msg("recv error");
+		// 	input.clear();
+		// }
 	}
 	if(input.size() == 1 && input[0] == '\n')
 		return ("(NULL)");

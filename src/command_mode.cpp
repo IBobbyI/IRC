@@ -85,7 +85,7 @@ void    Server::command_mode(std::string input, int fd)
 	pos3 = input.find(' ', pos2+1);
 	if(pos2 == std::string::npos || pos2+1 >= input.size())
 	{
-		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]\r\n", GREEN);
+		// replyMessage(fd, 353, _clientTab[fd], channel_name, "");
 		return;
 	}
 	channel_name = input.substr(pos1+1, pos2-pos1-1);
