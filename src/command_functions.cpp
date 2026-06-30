@@ -51,82 +51,6 @@ bool    Server::checkCommands(std::string input, int fd)
 	return false;
 }
 
-// void	Server::command_join(std::string input, int fd)
-// {
-// 	Client &client = _clientTab[fd];
-// 	std::string channel_name, message, msg, key, single_channel_name, single_key;
-// 	size_t pos = input.find(' ');
-// 	size_t pos2 = input.find(' ', pos+1);
-
-//     channel_name = input.substr(pos+1);
-// 	if(pos2 != std::string::npos)
-// 		key = input.substr(pos2+1);
-  
-//     if(channel_name.find(',') != std::string::npos)
-// 	{
-// 		single_channel_name = channel_name.substr(0,channel_name.find(','));
-// 		if(key.find(',') != std::string::npos)
-// 		{	
-// 			single_key = key.substr(0, key.find(','));
-// 			key = " "+key.substr(key.find(',')+1);
-// 		}
-// 		else if(!key.empty())
-// 		{
-// 			single_key = key;
-// 			key = "";
-// 		}
-// 		command_join("/JOIN "+channel_name.substr(channel_name.find(",")+1)+key, fd);
-// 		channel_name = single_channel_name ;
-// 	}
-
-//     if (channel_list.find(channel_name) != channel_list.end())
-//     {
-// 		write_msg(" on est ici\n");
-// 		if(channel_list[channel_name].has_key)
-// 		{
-// 			if(single_key.empty() || single_key != channel_list[channel_name].key)
-// 				return(SendFormattedToClient(fd, MT_ERROR, "", "","Wrong password key! Channel is protected.\r\n", RED));
-// 		}
-//         if (channel_list[channel_name].inv_only == true)
-//         {
-//             if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
-//                 channel_list[channel_name].members.insert(fd);
-//             else
-//             {
-//                 message = channel_name + ": Cannot join channel.\r\n";
-//                 SendFormattedToClient(fd,MT_ERROR, "", "", message, RED);
-// 				return;
-//             }
-//         }
-// 		else if (isMember(channel_name, fd))
-// 		{
-// 			SendFormattedToClient(fd, MT_WARN, "", "","You are already member of channel ["+channel_name+"]\r\n", YELLOW);
-// 			return;
-// 		}
-//         else
-//             channel_list[channel_name].members.insert(fd);
-// 		message = ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver JOIN #"+channel_name+"\r\n";
-// 		SendToClient(fd, message);
-// 		replyMessage(fd, 331, _clientTab[fd], channel_name, "");
-// 		replyMessage(fd, 353, _clientTab[fd], channel_name, "");
-// 		replyMessage(fd, 366, _clientTab[fd], channel_name, "");
-// 		hexchat_channel_join(fd, channel_name, message);
-//     }
-//     else
-// 	{
-// 		write_msg(" on est la\n");
-
-//         newChannel(channel_name, fd);
-// 		message = ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver JOIN #"+channel_name+"\r\n";
-// 		SendToClient(fd, message);
-// 		replyMessage(fd, 331, _clientTab[fd], channel_name, "");
-// 		replyMessage(fd, 353, _clientTab[fd], channel_name, "");
-// 		replyMessage(fd, 366, _clientTab[fd], channel_name, "");
-// 		if(!single_key.empty())
-// 			setPassword(fd, single_key, channel_name, "+");
-// 	}
-// }
-
 void	Server::multi_join(std::string channel_list, std::string *channel_name, std::string *key, int fd)
 {
 	std::string single_channel_name, single_key;
@@ -189,7 +113,6 @@ void	Server::command_join(std::string input, int fd)
 
 void	Server::command_msg(std::string input, int fd)
 {
-	write_msg("PRIVATE MSG CALLED\r\n");
     std::string message, channel_name, sender_name, cutInput;
 	size_t firstPos, secondPos;
 
@@ -199,49 +122,31 @@ void	Server::command_msg(std::string input, int fd)
 		channel_name = input.substr(firstPos+2, secondPos-firstPos-2);
 	else
 		channel_name = input.substr(firstPos+1, secondPos-firstPos-1);
-	
-	write_msg("Channel name is:["+channel_name+"]\n");
-	
+		
 	size_t pos = input.find(":");
 	message = input.substr(pos);
 
 	int fdToSend = isClient(channel_name);
-
 	if (fdToSend != -1)
-    {
-		write_msg("sending message here\n["+message+"]\n");
 		hexchat_msg(fd, fdToSend, message+"\r\n");
-    }
-	// else if (channel_list.find(channel_name) != channel_list.end())
-	// {
-	// 	write_msg("is member yess 22222\n");
-	// 	hexchat_channel_msg(fd, channel_name,message);
-	// }
     else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
-	{
-		write_msg("is member yess\n");
 		hexchat_channel_msg(fd, channel_name,message);
-	}
-	else if (channel_list.find(channel_name) != channel_list.end() && !isMember(channel_name, fd))
-		hexchat_channel_msg(fd, channel_name, "you didn't joined chan");
-
 }
-
 
 void	Server::command_nick(std::string input, int fd)
 {
+	Client client = _clientTab[fd];
 	write_msg("before: ["+_clientTab[fd].getNickname()+"]");
 
 	size_t pos = input.find(' ');
 	std::string new_name = input.substr(pos+1);
 	write_msg("nick is:["+new_name+"]");
 	if(!_clientTab[fd].checkNickname(new_name))
-		SendFormattedToClient(fd, MT_ERROR, "", "", "Invalid nickname. (max 9 characters)\n Try another one.\r\n", RED);
-	else if (!checkNicknameClients(fd, new_name))
-		return;
-	else
-		changeNickname(fd, new_name);
-	}
+		return(replyMessage(fd, 432, client, new_name));
+	if (!checkNicknameClients(fd, new_name))
+		return(replyMessage(fd, 433, client, new_name));
+	changeNickname(fd, new_name);
+}
 
 void	Server::command_list(std::string input, int fd)
 {

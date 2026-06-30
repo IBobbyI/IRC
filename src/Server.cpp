@@ -169,7 +169,33 @@ void	Server::connectClient()
 
 void	Server::changeNickname(int fd, std::string name)
 {
-	_clientTab[fd].setNickname(name);
+	std::string msg;
+	std::set<int> notified;
+
+	Client &client = _clientTab[fd];
+
+	msg = ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver NICK :"+name+"\r\n";
+	client.setNickname(name);
+	SendToClient(fd, msg);
+
+	std::map<std::string, channel>::iterator it = channel_list.begin();
+	while(it != channel_list.end())
+	{
+		if(isMember(it->second.name, fd))
+		{
+			std::set<int>::iterator itc = it->second.members.begin();
+			while (*itc != fd)
+			{
+				if (*itc != fd && notified.find(*itc) == notified.end())
+				{
+					SendToClient(*itc,msg);
+					notified.insert(*itc);
+				}
+				++itc;
+			}
+		}
+		it++;
+	}
 }
 
 
@@ -399,5 +425,9 @@ void	Server::replyMessage(int fd, int seq, Client client, std::string channel)
 		msg = ":ircserver 475 "+client.getNickname()+" #"+channel+" :Cannot join channel (+k) - bad key\r\n";
 	else if(seq == 473)
 		msg = ":ircserver 473 "+client.getNickname()+" #"+channel+" :Cannot join channel (+i)\r\n";
+	else if(433)
+		msg = "ircserver 433 "+client.getNickname()+" "+channel+" :Nickname is already in use\r\n";
+	else if(432)
+		msg = "ircserver 432 "+client.getNickname()+" "+channel+" :Erroneous nickname\r\n";
 	SendToClient(fd, msg);
 }
