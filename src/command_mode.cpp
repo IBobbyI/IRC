@@ -144,6 +144,7 @@ void Server::limitUser(int fd, std::string str, std::string name, std::string op
 
 void Server::setPassword(int fd, std::string pass, std::string name, std::string opt)
 {
+	write_msg("setting pass for channel\n");
 	if(opt[0] == '+')
 	{
 		channel_list[name].has_key = true;

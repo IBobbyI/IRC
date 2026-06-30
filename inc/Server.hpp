@@ -91,7 +91,7 @@ class Server
 		void    command_quit(std::string input, int fd);
 		void    command_helpbot(std::string input, int fd);
 		void    command_pass(int fd, std::string input, Client& client);
-		void    command_notFound(int fd);
+		void    command_notFound(int fd, std::string command);
 		void    command_setInfos(int fd, std::string input, Client& client);
 		void	command_leave(std::string input, int fd);
 

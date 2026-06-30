@@ -128,6 +128,7 @@
 
 void Server::displayMessage(int fd, std::string input)
 {
+	/// Function to remove //////
 	std::ostringstream ss;
 
 	std::map<int, Client>::iterator it = _clientTab.find(fd);

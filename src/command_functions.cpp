@@ -16,6 +16,7 @@ int		Server::defineCommand(std::string command)
 
 bool    Server::checkCommands(std::string input, int fd)
 {
+	///Maybe dont need the bool return ?
 	std::string first_arg, second_arg;
 	Client &client = _clientTab[fd];
 
@@ -34,18 +35,12 @@ bool    Server::checkCommands(std::string input, int fd)
 	else
 		first_arg = input;
 
-	if(defineCommand(first_arg) == -1)
-		return (true);
-	else if (input.size() == 1)
-		return (false);
-
-    // std::string channel_name, client_name, message, command;
 	void (Server::*tab[12])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
 	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic, &Server::command_leave};
 
     int c = defineCommand(first_arg);
 	if (c == -1)
-		command_notFound(fd);
+		command_notFound(fd, first_arg);
 	else
 		(this->*tab[c])(input, fd);
 	return false;
@@ -57,17 +52,17 @@ void	Server::multi_join(std::string channel_list, std::string *channel_name, std
 
 	single_channel_name = channel_list.substr(0,channel_list.find(','));
 	if(key->find(',') != std::string::npos)
-		{	
-			single_key = key->substr(0, key->find(','));
-			*key = " "+key->substr(key->find(',')+1);
-		}
-		else if(!key->empty())
-		{
-			single_key = *key;
-			*key = "";
-		}
-		command_join("/JOIN "+channel_list.substr(channel_list.find(",")+1)+*key, fd);
-		*channel_name = single_channel_name ;
+	{	
+		single_key = key->substr(0, key->find(','));
+		*key = " "+key->substr(key->find(',')+1);
+	}
+	else if(!key->empty())
+	{
+		single_key = *key;
+		*key = "";
+	}
+	command_join("/JOIN "+channel_list.substr(channel_list.find(",")+1)+*key, fd);
+	*channel_name = single_channel_name ;
 }
 
 void	Server::command_join(std::string input, int fd)
@@ -77,13 +72,17 @@ void	Server::command_join(std::string input, int fd)
 	size_t pos = input.find(' ');
 	size_t pos2 = input.find(' ', pos+1);
 
-    channel_name = input.substr(pos+1);
-	if(pos2 != std::string::npos)
+	if(pos2 == std::string::npos)
+    	channel_name = input.substr(pos+1);
+	else
+	{
+		channel_name = input.substr(pos+1, pos2-pos-1);
 		key = input.substr(pos2+1);
-  
+	}
+
+	write_msg("The join key is["+key+"]\n");
     if(channel_name.find(',') != std::string::npos)
 		multi_join(channel_name, &channel_name, &key,fd);
-
     if (channel_list.find(channel_name) != channel_list.end())
     {
 		if(channel_list[channel_name].has_key)
@@ -105,9 +104,9 @@ void	Server::command_join(std::string input, int fd)
     else
 	{
         newChannel(channel_name, fd);
-		create_channel_reply(fd, channel_name, client);
 		if(!single_key.empty())
 			setPassword(fd, single_key, channel_name, "+");
+		create_channel_reply(fd, channel_name, client);
 	}
 }
 
@@ -151,6 +150,7 @@ void	Server::command_nick(std::string input, int fd)
 void	Server::command_list(std::string input, int fd)
 {
 	std::string msg, code, args;
+	(void)input;
 
 	// size_t firstPos = input.find(' ');
 	// if (firstPos != std::string::npos || firstPos+1 >= input.size())
@@ -298,10 +298,13 @@ void    Server::command_quit(std::string input, int fd)
 	}
 }
 
-void	Server::command_notFound(int fd)
+void	Server::command_notFound(int fd, std::string command)
 {
-	std::string message = "Command not found.\r\n";
-	SendFormattedToClient(fd,MT_WARN, "", "", message, YELLOW);
+	if(command == "WHO")
+		return;
+	std::string msg;
+	msg = ":ircserver 421 "+_clientTab[fd].getNickname()+" "+command+" :Unknown command\r\n";
+	SendToClient(fd, msg);
 }
 
 void    Server::command_topic(std::string input, int fd)
