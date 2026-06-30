@@ -97,7 +97,7 @@ std::string Server::getChannelMembers(std::string channel_name)
 		list.append(name);
 		it++;
 		if (it != channel_list[channel_name].members.end())
-			list.append(", ");
+			list.append(" ");
 	}
 	return (list);
 }

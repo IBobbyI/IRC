@@ -33,7 +33,6 @@ class Server
 		Server(int port, std::string pass);
 		~Server();
 
-		
 		void	bindSocket();
 		int		acceptClient();
 		void	connectClient();
@@ -44,7 +43,15 @@ class Server
 		bool	checkNicknameClients(int fd, std::string nick);
 		void	monitor();
 
+		void	multi_join(std::string channel_list, std::string *channel_name, std::string *key, int fd);
 		void	hexchat_msg(int fd_sender, int fd_recepter, std::string msg);
+		void	hexchat_channel_msg(int senderfd, std::string channel, std::string msg);
+		void	hexchat_channel_join(int senderfd, std::string channel, std::string msg);
+		void	join_channel_reply(int fd, std::string channel_name, Client client);
+		void	replyMessage(int fd, int seq, Client  client, std::string channel);
+		std::string create_channel_reply(int fd, std::string channel_name, Client client);
+
+
 		void	command_who(std::string input, int fd, std::string channel_name);
 		void	newChannel(std::string name, int fd);
 		void	SendToClient(int fd, const std::string &message);
@@ -117,7 +124,6 @@ class Server
 		int	getPort();
 		int	getFd();
 
-		void	replyMessage(int fd, int seq, Client  client, std::string channel, std::string topic);
 
 
 		

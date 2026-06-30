@@ -196,8 +196,8 @@ void Server::setHexchatInfos(std::string input, int fd)
 		if(!client.getUsername().empty() && !client.getNickname().empty() && !client.getPass().empty())
 		{
 			client.setAcces(Client::ALL_);
-			replyMessage(fd, 001, client, "", "");
-			replyMessage(fd, 002, client, "", "");
+			replyMessage(fd, 001, client, "");
+			replyMessage(fd, 002, client, "");
 		}
 	}
 	if(client.getPass().empty())
