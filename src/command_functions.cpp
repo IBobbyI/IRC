@@ -150,21 +150,24 @@ void	Server::command_nick(std::string input, int fd)
 
 void	Server::command_list(std::string input, int fd)
 {
-	size_t firstPos = input.find(' ');
-	if (firstPos == std::string::npos || firstPos+1 >= input.size())
+	std::string msg, code, args;
+
+	// size_t firstPos = input.find(' ');
+	// if (firstPos != std::string::npos || firstPos+1 >= input.size())
+	// 	args= input.substr(firstPos+1);
+
+	Client &client = _clientTab[fd];
+	std::map<std::string, channel>::iterator it = channel_list.begin();
+
+	code = ":ircserve 322 "+client.getNickname()+" #";
+	while(it != channel_list.end())
 	{
-		SendFormattedToClient(fd,MT_INFO, "", "", "Usage: LIST [channel, client]\r\n", GREEN);
-		return;
+		msg = code+it->second.name+" "+toString(it->second.members.size())+" :"+it->second.topic+"\r\n";
+		SendToClient(fd,msg);
+		it++;
 	}
-
-    std::string arg = input.substr(firstPos+1, input.size()-firstPos-2);
-    if (arg == "channel")
-        SendListChannel(fd);
-    else if (arg == "client")
-        SendListClient(fd);
-    else
-       	SendFormattedToClient(fd,MT_INFO, "", "", "Usage: LIST [channel, client]\r\n", GREEN);
-
+	msg = ":ircserver 323 "+client.getNickname()+" :End of /LIST\r\n";
+	SendToClient(fd, msg);
 }
 
 void	Server::command_info(std::string input, int fd)

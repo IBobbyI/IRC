@@ -212,4 +212,11 @@ std::string	readInput(int fd)
 	return(input);
 }
 
+std::string toString(int n)
+{
+    std::ostringstream oss;
+    oss << n;
+    return oss.str();
+}
+
 
