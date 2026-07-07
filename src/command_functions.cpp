@@ -117,13 +117,25 @@ void	Server::command_msg(std::string input, int fd)
 
 	firstPos = input.find(' ');
 	secondPos = input.find(' ', firstPos+1);
+	if (firstPos == std::string::npos || secondPos == std::string::npos)
+	{
+		message = "Usage: PRIVMSG [target] :[message]\r\n";
+		SendToClient(fd, message);
+		return;
+	}
 	if(input.find('#') != std::string::npos)
 		channel_name = input.substr(firstPos+2, secondPos-firstPos-2);
 	else
 		channel_name = input.substr(firstPos+1, secondPos-firstPos-1);
 		
 	size_t pos = input.find(":");
-	message = input.substr(pos);
+	if ((pos + 1) < input.size())
+		message = input.substr(pos + 1);
+	else
+	{
+		message = "Usage: PRIVMSG [target] :[message]\r\n";
+		return;
+	}
 
 	int fdToSend = isClient(channel_name);
 	if (fdToSend != -1)
@@ -195,7 +207,6 @@ void	Server::command_info(std::string input, int fd)
 	else
 		SendFormattedToClient(fd,MT_ERROR, "", "", "["+channel_name+"] is not a client or a channel.\r\n", RED);
 }
-
 
 void	Server::command_kick(std::string input, int fd)
 {
