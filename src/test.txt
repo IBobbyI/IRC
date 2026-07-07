@@ -1,0 +1,22 @@
+Test functions  JOIN    *
+                PRIVMSG *
+                NICK    *
+                PASS    *
+                USER    
+                LIST    
+                INFO    
+                KICK    
+                INVITE  
+                QUIT    
+                HELPBOT 
+                TOPIC   
+                LEAVE   
+                MODE    
+                    -i  
+                    -t  
+                    -k  
+                    -o  
+                    -l  
+                
+ctrl+d working ?        
+
