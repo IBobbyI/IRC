@@ -1,32 +1,67 @@
-#include "../inc/Client.hpp"
+#include "Client.hpp"
 
 Client::Client()
 {
+	_idx = -1;
+	_clientFd = -1;
+	_wantsAnsi = true;
+    _acces = PASS_;
+	_currentInput = EMPTY;
+    _nickName = "*";
 }
 
 Client::Client(int idx, int clientFd)
 {
-    _idx = idx;
-    _clientFd = clientFd;
+	_idx = idx;
+	_clientFd = clientFd;
+	_wantsAnsi = true;
+    _acces = PASS_;
+	_currentInput = EMPTY;
 }
 
 Client::~Client()
 {
 }
 
-int Client::getFd()
+bool Client::getAnsi()
 {
-    return (_clientFd);
+    return(_wantsAnsi);
 }
 
-int Client::getIdx()
+
+Client::LEVEL Client::getAcces()
 {
-    return (_idx);
+    return(_acces);
 }
 
-std::string Client::getUsername()
+int	Client::getFd()
 {
-    return (_userName);
+	return (_clientFd);
+}
+
+int	Client::getIdx()
+{
+	return (_idx);
+}
+
+std::string	Client::getPass()
+{
+	return (_pass);
+}
+
+void	Client::setPass(std::string pass)
+{
+	_pass = pass;
+}
+
+std::string	Client::getUsername()
+{
+	return (_userName);
+}
+
+Client::INPUT Client::getCurrentInput()
+{
+    return(_currentInput);
 }
 
 std::string Client::getPrintableUsername()
@@ -38,42 +73,47 @@ std::string Client::getPrintableUsername()
 
     while (i < 8)
     {
-        truncName.append(_userName[i]);
+        truncName += _userName[i];
         i++;
     }
-    truncName.append('.');
-    return (temp);
+    truncName += ".";
+    return (truncName);
 }
 
-std::string Client::getNickname()
+std::string	Client::getNickname()
 {
-    std::string temp = _nickName;
-    while (!temp.empty() && (temp[temp.size() - 1] == '\n' || temp[temp.size() - 1] == '\r'))
-        temp.erase(temp.size() - 1);
-    return (temp);
+	std::string	temp = _nickName;
+	while (!temp.empty() && (temp[temp.size() - 1] == '\n' || temp[temp.size() - 1] == '\r'))
+		temp.erase(temp.size() - 1);
+	return (temp);
 }
 
-void    Client::setNickname(std::string name)
+void	Client::setNickname(std::string name)
 {
-    _nickName = name;
+	_nickName = name;
 }
 
-void    Client::SendToSelf(std::string message)
+void Client::setCurrentInput(Client::INPUT currentInput)
 {
-    send(this->_clientFd, message.c_str(), message.size(), 0);
+    _currentInput = currentInput;
 }
 
-bool Client::isEmpty(std::string str)
+void	Client::SendToSelf(std::string message)
 {
-    size_t i = 0;
+	send(this->_clientFd, message.c_str(), message.size(), 0);
+}
 
-    while (i < str.size())
-    {
-        if (str[i] != ' ' && str[i] != '\n' && str[i] != '\r')
-            return (false);
-        i++;
-    }
-    return (true);
+bool	Client::isEmpty(std::string str)
+{
+	size_t	i = 0;
+
+	while (i < str.size())
+	{
+		if (str[i] != ' ' && str[i] != '\n' && str[i] != '\r')
+			return (false);
+		i++;
+	}
+	return (true);
 }
 
 bool    Client::checkNickname(std::string nick)
@@ -85,14 +125,14 @@ bool    Client::checkNickname(std::string nick)
     std::string startWith = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     if (startWith.find(nick[0]) == std::string::npos)
-        return (false)
+        return (false);
 
     size_t  i = 1;
 
     while (i < nick.size())
     {
         if (authorizedChars.find(nick[i]) == std::string::npos)
-            return (false)
+            return (false);
         i++;
     }
     return (true);
@@ -104,14 +144,14 @@ bool    Client::checkUsername(std::string user)
     std::string startWith = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     if (startWith.find(user[0]) == std::string::npos)
-        return (false)
+        return (false);
 
     size_t  i = 1;
 
     while (i < user.size())
     {
         if (authorizedChars.find(user[i]) == std::string::npos)
-            return (false)
+            return (false);
         i++;
     }
     return (true);
@@ -124,51 +164,52 @@ bool    Client::checkPass(std::string origin, std::string pass)
     return (true);
 }
 
-void Client::setUsername(std::string origin)
+void	Client::setUsername(std::string origin)
 {
-    // Users can't have the same username
-    // Users can't have the same nickname
-    // Add password verification first
-    // Username trunc at 9 char when printed.
-    // Nickname max 9 characters
-    // std::string                authorizedChars = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-[]\\^{}_";
-    // std::string                startWith = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-
-    std::string message = "Hello, welcome there.\n\n";
-    SendToSelf(message);
-
-    message = "Enter the server passord's !\n   >";
-    SendToSelf(message);
-    std::string pass = readInput(_clientFd);
-    if (!checkPass(origin, pass))
-    {
-        message = "Wrong passord, bye bye !\n";
-        SendToSelf(message);
-        // NEED TO DISCONNECT THE CLIENT PROPERLY
-    }
-
-    message = "Enter your username !\n   >";
-    SendToSelf(message);
-    _userName = readInput(_clientFd);   
-    if (!checkUsername(_userName))
-    {
-        message = "Invalid character in username, bye bye !\n";
-        SendToSelf(message);
-        // NEED TO DISCONNECT THE CLIENT PROPERLY
-    }
-
-    message = "\nGreat !\nYou can now enter a nickname (max 9 characters)\n   >";
-    SendToSelf(message);
-    _nickName = readInput(_clientFd);
-    if (!checkNickname(_nickName))
-    {
-        message = "Invalid nickname, bye bye !\n";
-        SendToSelf(message);
-        // NEED TO DISCONNECT THE CLIENT PROPERLY
-    }
-
-    message = "Welcome " + _nickName + " \n\n";
-    SendToSelf(message);
+    _userName = origin;
 }
 
+void	Client::connexionMessage()
+{
+
+    // SendToSelf(":: Accessing the server ::\r\n\n");
+    SendToSelf("use '/PASS' to enter password.\r\n >");
+}
+
+void	Client::appendOut(const std::string &s)
+{
+	_outBuffer.append(s);
+}
+
+bool	Client::hasOutgoing() const
+{
+	return !_outBuffer.empty();
+}
+
+std::string	&Client::getOutBuffer()
+{
+	return _outBuffer;
+}
+
+void	Client::consumeOut(size_t n)
+{
+	if (n >= _outBuffer.size())
+		_outBuffer.clear();
+	else
+		_outBuffer.erase(0, n);
+}
+
+void Client::setWantsAnsi(bool enable)
+{
+	_wantsAnsi = enable;
+}
+
+bool Client::wantsAnsi() const
+{
+	return _wantsAnsi;
+}
+
+void Client::setAcces(LEVEL level)
+{
+    _acces= level;
+}

@@ -3,31 +3,73 @@
 
 #include "Utils.hpp"
 
-class Client{
-public:
-    Client();
-    Client(int idx, int clientFd);
-    ~Client();
+class Client
+{
+	public:
+		Client();
+		Client(int idx, int clientFd);
+		~Client();
 
-    int getIdx();
-    int getFd();
-    std::string getUsername();
-    std::string getPrintableUsername();
-    std::string getNickname();
+		// Enum for permission access:
+		enum LEVEL
+		{
+			PASS_ = 0,
+			USER_ = 1,
+			NICK_ = 1,
+			ALL_ = 2
+		};
 
-    void    setUsername();
-    void    setNickname(std::string name);
-    void    SendToSelf(std::string message);
-    bool    isEmpty(std::string str);
-    bool    checkPass(std::string origin, std::string pass);
-    bool    checkUsername(std::string user);
-    bool    checkNickname(std::string nick);
+		//Enum for current input:
+		enum INPUT
+		{
+			EMPTY,
+			PASS,
+			USER,
+			NICK,
+			OTHER
+		};
 
-private:
-    int _clientFd;
-    int _idx;
-    std::string _userName;
-    std::string _nickName;
+		int			getIdx();
+		int			getFd();
+		std::string	getPass();
+		std::string	getUsername();
+    	std::string getPrintableUsername();
+		std::string	getNickname();
+		bool		getAnsi();
+		LEVEL		getAcces();
+		INPUT		getCurrentInput();
+
+		void	connexionMessage();
+		void	setPass(std::string pass);
+		void	setUsername(std::string origin);
+		bool    checkPass(std::string origin, std::string pass);
+		bool    checkUsername(std::string user);
+		bool    checkNickname(std::string nick);
+		void	setNickname(std::string name);
+		bool	wantsAnsi() const;
+		void	SendToSelf(std::string message);
+		bool	isEmpty(std::string str);
+		void	setWantsAnsi(bool enable);
+		void	setAcces(LEVEL level);
+		void	setCurrentInput(INPUT currentInput);
+
+		// outbound buffer management (non-blocking send support)
+		void	appendOut(const std::string &s);
+		bool	hasOutgoing() const;
+		std::string	&getOutBuffer();
+		void	consumeOut(size_t n);
+
+		
+	private:
+		int			_clientFd;
+		int			_idx;
+		std::string	_userName;
+		std::string	_nickName;
+		std::string	_outBuffer;
+		std::string	_pass;
+		bool		_wantsAnsi;
+		LEVEL		_acces;
+		INPUT 		_currentInput;
 };
 
 #endif
