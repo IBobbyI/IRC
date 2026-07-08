@@ -93,13 +93,19 @@ void	Server::command_join(std::string input, int fd)
         if (channel_list[channel_name].inv_only == true)
         {
             if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
+			{
                 channel_list[channel_name].members.insert(fd);
+				channel_list[channel_name].invite_list.erase(fd);
+				join_channel_reply(fd, channel_name, client);
+			}
             else
 				return(replyMessage(fd,473, client, channel_name));
         }
 		if (!isMember(channel_name, fd))
+		{
             channel_list[channel_name].members.insert(fd);
-		join_channel_reply(fd, channel_name, client);
+			join_channel_reply(fd, channel_name, client);
+		}
     }
     else
 	{

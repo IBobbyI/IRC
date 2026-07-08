@@ -1,0 +1,30 @@
+Test functions  JOIN                
+                    - Key yes/no    
+                    - already in    
+                    - invite yes/no 
+                MULTI               
+                PRIVMSG             
+                NICK                
+                PASS                
+                USER                
+                LIST                 
+                INFO                
+                KICK                
+                INVITE              
+                    - Correct uses *
+                    - Bug test
+                QUIT                
+                HELPBOT             
+                TOPIC               
+                LEAVE               
+                    - replace leave with part to work like hexchat
+                MODE                
+                    -i  *
+                    -t  
+                    -k  
+                    -o  
+                    -l  
+                    - Issue when using Mode inside a channel
+                
+ctrl+d working ?        
+
