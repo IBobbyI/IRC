@@ -87,7 +87,7 @@ void	Server::command_join(std::string input, int fd)
     {
 		if(channel_list[channel_name].has_key)
 		{
-			if(single_key.empty() || single_key != channel_list[channel_name].key)
+			if(key.empty() || key != channel_list[channel_name].key)
 				return(replyMessage(fd,475, client, channel_name));
 		}
         if (channel_list[channel_name].inv_only == true)
@@ -110,8 +110,8 @@ void	Server::command_join(std::string input, int fd)
     else
 	{
         newChannel(channel_name, fd);
-		if(!single_key.empty())
-			setPassword(fd, single_key, channel_name, "+");
+		if(!key.empty())
+			setPassword(fd, key, channel_name, "+");
 		create_channel_reply(fd, channel_name, client);
 	}
 }
@@ -153,16 +153,27 @@ void	Server::command_msg(std::string input, int fd)
 void	Server::command_nick(std::string input, int fd)
 {
 	Client client = _clientTab[fd];
-	write_msg("before: ["+_clientTab[fd].getNickname()+"]");
+	std::string	msg;
 
 	size_t pos = input.find(' ');
 	std::string new_name = input.substr(pos+1);
-	write_msg("nick is:["+new_name+"]");
 	if(!_clientTab[fd].checkNickname(new_name))
-		return(replyMessage(fd, 432, client, new_name));
+	{
+		// replyMessage(fd, 432, client, new_name);		Causes wrong error message (tries to join a channel)
+		msg = "ircserver 432 :Erroneous nickname\r\n";
+		SendToClient(fd, msg);
+		return;
+	}
 	if (!checkNicknameClients(fd, new_name))
-		return(replyMessage(fd, 433, client, new_name));
+	{
+		// replyMessage(fd, 433, client, new_name);		Causes wrong error message (tries to join a channel)
+		msg = "ircserver 433 :Nickname is already in use\r\n";
+		SendToClient(fd, msg);
+		return;
+	}
+	write_msg("Before: ["+_clientTab[fd].getNickname()+"]");
 	changeNickname(fd, new_name);
+	write_msg("New nick is:["+new_name+"]");
 }
 
 void	Server::command_list(std::string input, int fd)
@@ -229,6 +240,7 @@ void	Server::command_kick(std::string input, int fd)
 	
 	client_name = input.substr(pos1+1, pos2-pos1-1);
 	channel_name = input.substr(pos2+1);
+	std::cout << "ch name :" << channel_name << std::endl << "cl name: " << client_name << std::endl;
 	if (channel_list.find(channel_name) != channel_list.end())
 	{
 		if (isOperator(channel_name, fd))

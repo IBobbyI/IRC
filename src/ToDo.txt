@@ -1,0 +1,32 @@
+Test functions  
+                PRIVMSG             
+                    - Can send message to self
+                    - Correct uses  *
+                    - no crash      *
+                USER                
+                    - Delete ?
+                LIST                
+                    - Already exists in Hexchat, delete ?
+                KICK                
+                    - Correct uses
+                    - not in channel
+                INVITE              
+                    - Correct uses *
+                    - Bug test      *
+                    - Does not work exactly like Hexchat
+                TOPIC               
+                    - [36m[00:42:55] Topic -> [irc] ::Topic [Coucou]
+                      [0m
+                      Got this output value when using Topic
+                    - Same issue when trying on an inexistant channel
+                    - Can't use Topic to just see the current Topic
+                LEAVE               
+                    - replace leave with part to work like hexchat
+                MODE                
+                    -o  
+                        - Can give operator to someone not in channel !
+                    -l  
+                        - Can enter non numeric values !
+                    - Issue when using Mode inside a channel
+                
+ctrl+d working ?    
