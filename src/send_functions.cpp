@@ -200,7 +200,6 @@ void	Server::hexchat_channel_msg(int senderfd, std::string channel_name, std::st
 
 	std::set<int>::iterator itc = it->second.members.begin();
 
-
 	std::string code = channelFormatMsg(senderfd, "PRIVMSG", channel_name);
 	while (itc != it->second.members.end())
 	{
@@ -242,24 +241,6 @@ void	Server::hexchat_channel_join(int senderfd, std::string channel_name)
 	}
 }
 
-// void	Server::hexchat_channel_join(int senderfd, std::string channel_name, std::string msg)
-// {
-// 	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
-// 	if (it == channel_list.end())
-// 		return;
-// 	std::set<int>::iterator itc = it->second.members.begin();
-
-
-// 	std::string code = channelFormatMsg(senderfd, "JOIN", channel_name);
-// 	while (itc != it->second.members.end())
-// 	{
-// 		if (*itc != senderfd)
-// 			SendToClient(*itc, code+":"+msg+"\r\n");
-// 		++itc;
-// 	}
-// }
-
-
 void Server::create_channel_reply(int fd, std::string channel_name)
 {
 	std::string topic = channel_list[channel_name].topic;
@@ -270,7 +251,7 @@ void Server::create_channel_reply(int fd, std::string channel_name)
 	replyIRC(fd, RPL_NAMREPLY, "= #"+channel_name, ":"+getChannelMembers(channel_name)+"\r\n");
 	replyIRC(fd, RPL_ENDOFNAMES, "#"+channel_name, RPL_ENDOFNAMES_MSG);
 	replyIRC(fd, RPL_CHANNELMODEIS, "#"+channel_name, getModeChannel(channel_name)+"\r\n");
-	replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@","0 "+_clientTab[fd].getUsername()+"\r\n");
+	replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@",":0 "+_clientTab[fd].getUsername()+"\r\n");
 	replyIRC(fd, RPL_ENDOFWHO, "#"+channel_name, RPL_ENDOFWHO_MSG);
 }
 
@@ -288,7 +269,7 @@ void Server::join_channel_reply(int fd, std::string channel_name)
 	replyIRC(fd, RPL_NAMREPLY, "= #"+channel_name, ":"+getChannelMembers(channel_name)+"\r\n");
 	replyIRC(fd, RPL_ENDOFNAMES, "#"+channel_name, RPL_ENDOFNAMES_MSG);
 	replyIRC(fd, RPL_CHANNELMODEIS, "#"+channel_name, getModeChannel(channel_name)+"\r\n");
-	replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@","0 "+_clientTab[fd].getUsername()+"\r\n");
+	replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@",":0 "+_clientTab[fd].getUsername()+"\r\n");
 	replyIRC(fd, RPL_ENDOFWHO, "#"+channel_name, RPL_ENDOFWHO_MSG);
 }
 
