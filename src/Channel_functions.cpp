@@ -5,10 +5,10 @@ void	Server::newChannel(std::string name, int fd)
 	channel	ch;
 
 	ch.name = name;
-	ch.topic = "No topic is set";
+	ch.topic = ":No topic is set";
 	ch.key = "";
 	ch.inv_only = false;
-	ch.topic_command = false;
+	ch.topic_command = true;
 	ch.has_key = false;
 	ch.has_limit = false;
 	ch.user_limit = 0;

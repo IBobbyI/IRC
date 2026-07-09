@@ -8,8 +8,39 @@
 #define RPL_YOURHOST 002
 #define RPL_TOPIC 332
 #define RPL_NOTOPIC 331
-#define ERR_NOSUCHCHANNEL 403
 #define RPL_NAMREPLY 353
+#define RPL_CHANNELMODEIS 324
+#define RPL_INVITING 341
+#define RPL_INVITELIST 346
+#define RPL_ENDOFINVITELIST 347
+#define RPL_WHOREPLY 352
+
+#define RPL_ENDOFWHO 315
+#define RPL_ENDOFWHO_MSG ":End of WHO list\r\n"
+#define RPL_NOTOPIC 331
+#define RPL_NOTOPIC_MSG ":No topic is set\r\n"
+#define RPL_ENDOFNAMES 366
+#define RPL_ENDOFNAMES_MSG ":End of NAMES list\r\n"
+#define ERR_NOSUCHNICK 401
+#define ERR_NOSUCHNICK_MSG ":No such nick/channel\r\n"
+#define ERR_NOSUCHCHANNEL 403
+#define ERR_NOSUCHCHANNEL_MSG ":no such channel\r\n"
+#define ERR_USERNOTINCHANNEL 441
+#define ERR_USERNOTINCHANNEL_MSG ":User isn't ont the channel\r\n"
+#define ERR_NOTONCHANNEL 442
+#define ERR_NOTONCHANNEL_MSG ":You're not on that channel\r\n"
+#define ERR_NEEDMOREPARAMS 461
+#define ERR_NEEDMOREPARAMS_MSG ":Not enough parameters\r\n"
+#define ERR_CHANNELISFULL 471
+#define ERR_CHANNELISFULL_MSG ":Cannot join channel (+l)\r\n"
+#define ERR_UNKNOWNMODE 472
+#define ERR_UNKNOWNMODE_MSG ":unknown MODE char\r\n"
+#define ERR_INVITEONLYCHAN 473
+#define ERR_INVITEONLYCHAN_MSG ":Cannot join channel (+i)\r\n"
+#define ERR_BADCHANNELKEY 475
+#define ERR_BADCHANNELKEY_MSG ":Cannot join channel (+k)\r\n"
+#define ERR_CHANOPRIVSNEEDED 482
+#define ERR_CHANOPRIVSNEEDED_MSG ":You're not channel operator\r\n"
 
 
 struct channel
@@ -46,11 +77,12 @@ class Server
 		void	multi_join(std::string channel_list, std::string *channel_name, std::string *key, int fd);
 		void	hexchat_msg(int fd_sender, int fd_recepter, std::string msg);
 		void	hexchat_channel_msg(int senderfd, std::string channel, std::string msg);
-		void	hexchat_channel_join(int senderfd, std::string channel, std::string msg);
-		void	join_channel_reply(int fd, std::string channel_name, Client client);
+		void	hexchat_channel_join(int senderfd, std::string channel);
+		void	hexchat_sendToChannel(int senderfd, std::string channel_name, std::string key, std::string msg);
+		void	join_channel_reply(int fd, std::string channel_name);
 		void	replyMessage(int fd, int seq, Client  client, std::string channel);
-		std::string create_channel_reply(int fd, std::string channel_name, Client client);
-
+		void	create_channel_reply(int fd, std::string channel_name);
+		bool	replyIRC(int fd, int num,std::string param, std::string msg);
 
 		void	command_who(std::string input, int fd, std::string channel_name);
 		void	newChannel(std::string name, int fd);
@@ -75,6 +107,9 @@ class Server
 		std::string getChannelInvited(std::string name);
 		std::string getChannelInfo(std::string name);
 		std::string	getHelperMessage(int c);
+		std::string nickFormatMsg(int fd);
+		std::string channelFormatMsg(int fd, std::string key, std::string channel);
+		std::string modeMsg(int fd, std::string channel, std::string opt, std::string arg);
 
 
 		// ALL COMMANDS FUNCTIONS
@@ -95,8 +130,8 @@ class Server
 		void    command_setInfos(int fd, std::string input, Client& client);
 		void	command_leave(std::string input, int fd);
 
-		bool	checkModes(int fd, size_t pos3, std::string input, std::string channel, std::string opt);
-		void	selectMode(int fd, size_t pos3, std::string input, std::string channel, std::string opt);
+		bool	checkModes(int fd, std::string arg, std::string channel, std::string opt);
+		void	selectMode(int fd, std::string arg, std::string channel, std::string opt);
 		void 	limitUser(int fd, std::string str, std::string name, std::string opt);
 		void	setPassword(int fd, std::string pass, std::string name, std::string opt);
 		void 	setInvite(int fd, std::string name, std::string opt);
@@ -104,9 +139,10 @@ class Server
 		void 	setTopic(int fd, std::string name, std::string opt);
 		void 	removeClientFromChannel(int fd);
 		void 	check_empty_channel(int fd);
-	
-
-	
+		
+		
+		
+		std::string getModeChannel(std::string channel_name);
 		std::string readMessage(int fd);
 		int			defineCommand(std::string command);
 		bool		checkCommands(std::string input, int fd);

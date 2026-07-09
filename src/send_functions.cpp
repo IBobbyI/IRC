@@ -159,12 +159,37 @@ void	Server::SendFormattedToChannel(const std::string &name, MessageType type, i
 	(void) type;
 }
 
+std::string Server::nickFormatMsg(int fd)
+{
+	Client &client = _clientTab[fd];
+
+	std::string res = ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver ";
+	return(res);
+}
+
+std::string Server::channelFormatMsg(int fd, std::string key, std::string channel)
+{
+	std::string res = nickFormatMsg(fd)+key+" #"+channel;
+	return(res);
+}
+
+std::string Server::modeMsg(int fd, std::string channel, std::string opt, std::string arg)
+{
+	std::string res;
+
+	res = channelFormatMsg(fd, "MODE", channel)+opt;
+	if(!arg.empty())
+		res+= " "+arg+"\r\n";
+	else
+		res+="\r\n";
+	return(res);
+}
+
 void	Server::hexchat_msg(int fd_sender, int fd_recepter, std::string msg)
 {
-	Client &sender = _clientTab[fd_sender];
 	Client &recepter = _clientTab[fd_recepter];
 
-	SendToClient(fd_recepter, ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver PRIVMSG "+recepter.getNickname()+" :"+msg);
+	SendToClient(fd_recepter, nickFormatMsg(fd_sender)+"PRIVMSG "+recepter.getNickname()+" :"+msg+"\r\n");
 }
 
 void	Server::hexchat_channel_msg(int senderfd, std::string channel_name, std::string msg)
@@ -172,12 +197,11 @@ void	Server::hexchat_channel_msg(int senderfd, std::string channel_name, std::st
 	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
 	if (it == channel_list.end())
 		return;
+
 	std::set<int>::iterator itc = it->second.members.begin();
-	Client &sender = _clientTab[senderfd];
 
 
-	std::string code = ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver PRIVMSG #"+channel_name;
-
+	std::string code = channelFormatMsg(senderfd, "PRIVMSG", channel_name);
 	while (itc != it->second.members.end())
 	{
 		if (*itc != senderfd)
@@ -186,17 +210,14 @@ void	Server::hexchat_channel_msg(int senderfd, std::string channel_name, std::st
 	}
 }
 
-void	Server::hexchat_channel_join(int senderfd, std::string channel_name, std::string msg)
+void	Server::hexchat_sendToChannel(int senderfd, std::string channel_name, std::string key, std::string msg)
 {
 	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
 	if (it == channel_list.end())
 		return;
 	std::set<int>::iterator itc = it->second.members.begin();
-	Client &sender = _clientTab[senderfd];
 
-
-	std::string code = ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver JOIN #"+channel_name;
-
+	std::string code = channelFormatMsg(senderfd, key, channel_name);
 	while (itc != it->second.members.end())
 	{
 		if (*itc != senderfd)
@@ -205,26 +226,102 @@ void	Server::hexchat_channel_join(int senderfd, std::string channel_name, std::s
 	}
 }
 
-
-std::string Server::create_channel_reply(int fd, std::string channel_name, Client client)
+void	Server::hexchat_channel_join(int senderfd, std::string channel_name)
 {
-	std::string message;
+	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
+	if (it == channel_list.end())
+		return;
+	std::set<int>::iterator itc = it->second.members.begin();
 
-	message = ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver JOIN #"+channel_name+"\r\n";
-	SendToClient(fd, message);
-	if(channel_list[channel_name].topic == "No topic is set")
-		replyMessage(fd, 331, client, channel_name);
-	else
-		replyMessage(fd, 332, client, channel_name);
-	replyMessage(fd, 353, client, channel_name);
-	replyMessage(fd, 366, client, channel_name);
-	return(message);
+	std::string code = channelFormatMsg(senderfd, "JOIN", channel_name);
+	while (itc != it->second.members.end())
+	{
+		if (*itc != senderfd)
+			SendToClient(*itc, code+"\r\n");
+		++itc;
+	}
 }
 
-void Server::join_channel_reply(int fd, std::string channel_name, Client client)
-{
-	std::string message;
+// void	Server::hexchat_channel_join(int senderfd, std::string channel_name, std::string msg)
+// {
+// 	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
+// 	if (it == channel_list.end())
+// 		return;
+// 	std::set<int>::iterator itc = it->second.members.begin();
 
-	message = create_channel_reply(fd, channel_name, client);
-	hexchat_channel_join(fd, channel_name, message);
+
+// 	std::string code = channelFormatMsg(senderfd, "JOIN", channel_name);
+// 	while (itc != it->second.members.end())
+// 	{
+// 		if (*itc != senderfd)
+// 			SendToClient(*itc, code+":"+msg+"\r\n");
+// 		++itc;
+// 	}
+// }
+
+
+void Server::create_channel_reply(int fd, std::string channel_name)
+{
+	std::string topic = channel_list[channel_name].topic;
+
+	SendToClient(fd, channelFormatMsg(fd, "JOIN", channel_name)+"\r\n");
+	hexchat_channel_join(fd, channel_name);
+	replyIRC(fd, RPL_NOTOPIC, "#"+channel_name, RPL_NOTOPIC_MSG);
+	replyIRC(fd, RPL_NAMREPLY, "= #"+channel_name, ":"+getChannelMembers(channel_name)+"\r\n");
+	replyIRC(fd, RPL_ENDOFNAMES, "#"+channel_name, RPL_ENDOFNAMES_MSG);
+	replyIRC(fd, RPL_CHANNELMODEIS, "#"+channel_name, getModeChannel(channel_name)+"\r\n");
+	replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@","0 "+_clientTab[fd].getUsername()+"\r\n");
+	replyIRC(fd, RPL_ENDOFWHO, "#"+channel_name, RPL_ENDOFWHO_MSG);
+}
+
+void Server::join_channel_reply(int fd, std::string channel_name)
+{
+	std::string topic = channel_list[channel_name].topic;
+
+	SendToClient(fd, channelFormatMsg(fd, "JOIN", channel_name)+"\r\n");
+	hexchat_channel_join(fd, channel_name);
+	if(topic != ":No topic is set")
+		replyIRC(fd, 332, "#"+channel_name, topic+"\r\n");
+	else
+		replyIRC(fd, RPL_NOTOPIC, "#"+channel_name, RPL_NOTOPIC_MSG);
+
+	replyIRC(fd, RPL_NAMREPLY, "= #"+channel_name, ":"+getChannelMembers(channel_name)+"\r\n");
+	replyIRC(fd, RPL_ENDOFNAMES, "#"+channel_name, RPL_ENDOFNAMES_MSG);
+	replyIRC(fd, RPL_CHANNELMODEIS, "#"+channel_name, getModeChannel(channel_name)+"\r\n");
+	replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@","0 "+_clientTab[fd].getUsername()+"\r\n");
+	replyIRC(fd, RPL_ENDOFWHO, "#"+channel_name, RPL_ENDOFWHO_MSG);
+}
+
+void	Server::replyMessage(int fd, int seq, Client client, std::string channel)
+{
+	std::string msg;
+
+	if(seq == 001)
+		msg = "Welcome to the Internet Relay Network "+client.getNickname()+"!"+client.getUsername()+"@ircserver\r\n";
+	else if(seq == 002)
+		msg = "Your host is ircserver, running version 1.0\r\n";
+	else if (seq == 331)
+		msg = ":ircserver 331 "+client.getNickname()+" #"+channel+" :no topic is set\r\n";
+	else if (seq == 332)
+		msg = ":ircserver 332 "+client.getNickname()+" #"+channel+" :"+channel_list[channel].topic+"\r\n";
+	else if(seq == 353)
+		msg =  ":ircserver 353 "+client.getNickname()+" = #"+channel+" :"+getChannelMembers(channel)+"\r\n";
+	else if (seq == 366)
+		msg = ":ircserver 366 "+client.getNickname()+" #"+channel+" :End of /NAMES list.\r\n";
+	else if(475)
+		msg = ":ircserver 475 "+client.getNickname()+" #"+channel+" :Cannot join channel (+k) - bad key\r\n";
+	else if(seq == 473)
+		msg = ":ircserver 473 "+client.getNickname()+" #"+channel+" :Cannot join channel (+i)\r\n";
+	else if(433)
+		msg = "ircserver 433 "+client.getNickname()+" "+channel+" :Nickname is already in use\r\n";
+	else if(432)
+		msg = "ircserver 432 "+client.getNickname()+" "+channel+" :Erroneous nickname\r\n";
+	SendToClient(fd, msg);
+}
+
+bool	Server::replyIRC(int fd, int num,std::string param, std::string msg)
+{
+	std::string res = ":ircserver "+toString(num)+" "+_clientTab[fd].getNickname()+" "+param+" "+msg;
+	SendToClient(fd, res);
+	return false;
 }

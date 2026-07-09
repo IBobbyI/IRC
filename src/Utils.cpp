@@ -219,4 +219,14 @@ std::string toString(int n)
     return oss.str();
 }
 
+int toInt(std::string str)
+{
+	int n;
+	for(unsigned long i=0; i<str.size(); i++)
+		if(!isdigit(str[i]))
+			return(-1);
+	std::istringstream(str) >> n;
+    return n;
+}
+
 

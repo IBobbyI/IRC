@@ -67,7 +67,6 @@ void	Server::multi_join(std::string channel_list, std::string *channel_name, std
 
 void	Server::command_join(std::string input, int fd)
 {
-	Client &client = _clientTab[fd];
 	std::string channel_name, message, msg, key, single_channel_name, single_key;
 	size_t pos = input.find(' ');
 	size_t pos2 = input.find(' ', pos+1);
@@ -85,28 +84,42 @@ void	Server::command_join(std::string input, int fd)
 		multi_join(channel_name, &channel_name, &key,fd);
     if (channel_list.find(channel_name) != channel_list.end())
     {
-		if(channel_list[channel_name].has_key)
+		if(channel_list[channel_name].has_key == true)
 		{
 			if(single_key.empty() || single_key != channel_list[channel_name].key)
-				return(replyMessage(fd,475, client, channel_name));
+			{
+				replyIRC(fd,ERR_BADCHANNELKEY, "#"+channel_name, ERR_BADCHANNELKEY_MSG);
+				return;
+			}
 		}
         if (channel_list[channel_name].inv_only == true)
         {
-            if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
-                channel_list[channel_name].members.insert(fd);
-            else
-				return(replyMessage(fd,473, client, channel_name));
+            if (channel_list[channel_name].invite_list.find(fd) == channel_list[channel_name].invite_list.end())
+			{
+				replyIRC(fd,ERR_INVITEONLYCHAN, "#"+channel_name, ERR_INVITEONLYCHAN_MSG);
+				return;
+			}
+            // channel_list[channel_name].members.insert(fd);
+        }
+		if (channel_list[channel_name].has_limit == true)
+        {
+			if(channel_list[channel_name].members.size() == channel_list[channel_name].user_limit)
+			{
+				replyIRC(fd,ERR_CHANNELISFULL, "#"+channel_name, ERR_CHANNELISFULL_MSG);
+				return;
+			}
+            // channel_list[channel_name].members.insert(fd);
         }
 		if (!isMember(channel_name, fd))
             channel_list[channel_name].members.insert(fd);
-		join_channel_reply(fd, channel_name, client);
+		join_channel_reply(fd, channel_name);
     }
     else
 	{
         newChannel(channel_name, fd);
 		if(!single_key.empty())
-			setPassword(fd, single_key, channel_name, "+");
-		create_channel_reply(fd, channel_name, client);
+			setPassword(fd, single_key, channel_name, "+k");
+		create_channel_reply(fd, channel_name);
 	}
 }
 
@@ -151,10 +164,6 @@ void	Server::command_list(std::string input, int fd)
 {
 	std::string msg, code, args;
 	(void)input;
-
-	// size_t firstPos = input.find(' ');
-	// if (firstPos != std::string::npos || firstPos+1 >= input.size())
-	// 	args= input.substr(firstPos+1);
 
 	Client &client = _clientTab[fd];
 	std::map<std::string, channel>::iterator it = channel_list.begin();
