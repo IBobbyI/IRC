@@ -177,7 +177,7 @@ std::string Server::modeMsg(int fd, std::string channel, std::string opt, std::s
 {
 	std::string res;
 
-	res = channelFormatMsg(fd, "MODE", channel)+opt;
+	res = channelFormatMsg(fd, "MODE", channel)+" "+opt;
 	if(!arg.empty())
 		res+= " "+arg+"\r\n";
 	else
@@ -251,8 +251,8 @@ void Server::create_channel_reply(int fd, std::string channel_name)
 	replyIRC(fd, RPL_NAMREPLY, "= #"+channel_name, ":"+getChannelMembers(channel_name)+"\r\n");
 	replyIRC(fd, RPL_ENDOFNAMES, "#"+channel_name, RPL_ENDOFNAMES_MSG);
 	replyIRC(fd, RPL_CHANNELMODEIS, "#"+channel_name, getModeChannel(channel_name)+"\r\n");
-	replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@",":0 "+_clientTab[fd].getUsername()+"\r\n");
-	replyIRC(fd, RPL_ENDOFWHO, "#"+channel_name, RPL_ENDOFWHO_MSG);
+	// replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@",":0 "+_clientTab[fd].getUsername()+"\r\n");
+	// replyIRC(fd, RPL_ENDOFWHO, "#"+channel_name, RPL_ENDOFWHO_MSG);
 }
 
 void Server::join_channel_reply(int fd, std::string channel_name)
@@ -269,8 +269,8 @@ void Server::join_channel_reply(int fd, std::string channel_name)
 	replyIRC(fd, RPL_NAMREPLY, "= #"+channel_name, ":"+getChannelMembers(channel_name)+"\r\n");
 	replyIRC(fd, RPL_ENDOFNAMES, "#"+channel_name, RPL_ENDOFNAMES_MSG);
 	replyIRC(fd, RPL_CHANNELMODEIS, "#"+channel_name, getModeChannel(channel_name)+"\r\n");
-	replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@",":0 "+_clientTab[fd].getUsername()+"\r\n");
-	replyIRC(fd, RPL_ENDOFWHO, "#"+channel_name, RPL_ENDOFWHO_MSG);
+	// replyIRC(fd, RPL_WHOREPLY, "#"+channel_name+" "+_clientTab[fd].getUsername()+" localhost ircserver "+_clientTab[fd].getNickname()+" H@",":0 "+_clientTab[fd].getUsername()+"\r\n");
+	// replyIRC(fd, RPL_ENDOFWHO, "#"+channel_name, RPL_ENDOFWHO_MSG);
 }
 
 void	Server::replyMessage(int fd, int seq, Client client, std::string channel)
