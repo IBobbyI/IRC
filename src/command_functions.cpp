@@ -65,8 +65,70 @@ void	Server::multi_join(std::string channel_list, std::string *channel_name, std
 	*channel_name = single_channel_name ;
 }
 
+///MY JOIN;
+// void	Server::command_join(std::string input, int fd)
+// {
+// 	std::string channel_name, message, msg, key, single_channel_name, single_key;
+// 	size_t pos = input.find(' ');
+// 	size_t pos2 = input.find(' ', pos+1);
+
+// 	if(pos2 == std::string::npos)
+//     	channel_name = input.substr(pos+1);
+// 	else
+// 	{
+// 		channel_name = input.substr(pos+1, pos2-pos-1);
+// 		key = input.substr(pos2+1);
+// 	}
+
+// 	write_msg("The join key is["+key+"]\n");
+//     if(channel_name.find(',') != std::string::npos)
+// 		multi_join(channel_name, &channel_name, &key,fd);
+//     if (channel_list.find(channel_name) != channel_list.end())
+//     {
+// 		if(channel_list[channel_name].has_key == true)
+// 		{
+// 			if(single_key.empty() || single_key != channel_list[channel_name].key)
+// 			{
+// 				replyIRC(fd,ERR_BADCHANNELKEY, "#"+channel_name, ERR_BADCHANNELKEY_MSG);
+// 				return;
+// 			}
+// 		}
+//         if (channel_list[channel_name].inv_only == true)
+//         {
+//             if (channel_list[channel_name].invite_list.find(fd) == channel_list[channel_name].invite_list.end())
+// 			{
+// 				replyIRC(fd,ERR_INVITEONLYCHAN, "#"+channel_name, ERR_INVITEONLYCHAN_MSG);
+// 				return;
+// 			}
+//             // channel_list[channel_name].members.insert(fd);
+//         }
+// 		if (channel_list[channel_name].has_limit == true)
+//         {
+// 			if(channel_list[channel_name].members.size() == channel_list[channel_name].user_limit)
+// 			{
+// 				replyIRC(fd,ERR_CHANNELISFULL, "#"+channel_name, ERR_CHANNELISFULL_MSG);
+// 				return;
+// 			}
+//             // channel_list[channel_name].members.insert(fd);
+//         }
+// 		if (!isMember(channel_name, fd))
+//             channel_list[channel_name].members.insert(fd);
+// 		join_channel_reply(fd, channel_name);
+//     }
+//     else
+// 	{
+//         newChannel(channel_name, fd);
+// 		if(!single_key.empty())
+// 			setPassword(fd, single_key, channel_name, "+k");
+// 		create_channel_reply(fd, channel_name);
+// 	}
+// }
+
+
+
 void	Server::command_join(std::string input, int fd)
 {
+	Client &client = _clientTab[fd];
 	std::string channel_name, message, msg, key, single_channel_name, single_key;
 	size_t pos = input.find(' ');
 	size_t pos2 = input.find(' ', pos+1);
@@ -84,44 +146,60 @@ void	Server::command_join(std::string input, int fd)
 		multi_join(channel_name, &channel_name, &key,fd);
     if (channel_list.find(channel_name) != channel_list.end())
     {
-		if(channel_list[channel_name].has_key == true)
+		if(channel_list[channel_name].has_key)
 		{
-			if(single_key.empty() || single_key != channel_list[channel_name].key)
-			{
-				replyIRC(fd,ERR_BADCHANNELKEY, "#"+channel_name, ERR_BADCHANNELKEY_MSG);
-				return;
-			}
+			if(key.empty() || key != channel_list[channel_name].key)
+				return(replyMessage(fd,475, client, channel_name));
 		}
         if (channel_list[channel_name].inv_only == true)
         {
-            if (channel_list[channel_name].invite_list.find(fd) == channel_list[channel_name].invite_list.end())
+            if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
 			{
-				replyIRC(fd,ERR_INVITEONLYCHAN, "#"+channel_name, ERR_INVITEONLYCHAN_MSG);
-				return;
+                channel_list[channel_name].members.insert(fd);
+				channel_list[channel_name].invite_list.erase(fd);
+				join_channel_reply(fd, channel_name, client);
 			}
-            // channel_list[channel_name].members.insert(fd);
-        }
-		if (channel_list[channel_name].has_limit == true)
-        {
-			if(channel_list[channel_name].members.size() == channel_list[channel_name].user_limit)
-			{
-				replyIRC(fd,ERR_CHANNELISFULL, "#"+channel_name, ERR_CHANNELISFULL_MSG);
-				return;
-			}
-            // channel_list[channel_name].members.insert(fd);
+            else
+				return(replyMessage(fd,473, client, channel_name));
         }
 		if (!isMember(channel_name, fd))
+		{
             channel_list[channel_name].members.insert(fd);
-		join_channel_reply(fd, channel_name);
+			join_channel_reply(fd, channel_name, client);
+		}
     }
     else
 	{
         newChannel(channel_name, fd);
-		if(!single_key.empty())
-			setPassword(fd, single_key, channel_name, "+k");
-		create_channel_reply(fd, channel_name);
+		if(!key.empty())
+			setPassword(fd, key, channel_name, "+");
+		create_channel_reply(fd, channel_name, client);
 	}
 }
+
+/// MY MSG;
+// void	Server::command_msg(std::string input, int fd)
+// {
+//     std::string message, channel_name, sender_name, cutInput;
+// 	size_t firstPos, secondPos;
+
+// 	firstPos = input.find(' ');
+// 	secondPos = input.find(' ', firstPos+1);
+// 	if(input.find('#') != std::string::npos)
+// 		channel_name = input.substr(firstPos+2, secondPos-firstPos-2);
+// 	else
+// 		channel_name = input.substr(firstPos+1, secondPos-firstPos-1);
+		
+// 	size_t pos = input.find(":");
+// 	message = input.substr(pos);
+
+// 	int fdToSend = isClient(channel_name);
+// 	if (fdToSend != -1)
+// 		hexchat_msg(fd, fdToSend, message+"\r\n");
+//     else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
+// 		hexchat_channel_msg(fd, channel_name,message);
+// }
+
 
 void	Server::command_msg(std::string input, int fd)
 {
@@ -130,17 +208,32 @@ void	Server::command_msg(std::string input, int fd)
 
 	firstPos = input.find(' ');
 	secondPos = input.find(' ', firstPos+1);
+	if (firstPos == std::string::npos || secondPos == std::string::npos)
+	{
+		message = "Usage: PRIVMSG [target] :[message]\r\n";
+		SendToClient(fd, message);
+		return;
+	}
 	if(input.find('#') != std::string::npos)
 		channel_name = input.substr(firstPos+2, secondPos-firstPos-2);
 	else
 		channel_name = input.substr(firstPos+1, secondPos-firstPos-1);
 		
 	size_t pos = input.find(":");
-	message = input.substr(pos);
+	if ((pos + 1) < input.size())
+		message = input.substr(pos + 1);
+	else
+	{
+		message = "Usage: PRIVMSG [target] :[message]\r\n";
+		return;
+	}
 
 	int fdToSend = isClient(channel_name);
 	if (fdToSend != -1)
-		hexchat_msg(fd, fdToSend, message+"\r\n");
+	{
+		if (fd != fdToSend)
+			hexchat_msg(fd, fdToSend, message+"\r\n");
+	}
     else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
 		hexchat_channel_msg(fd, channel_name,message);
 }
@@ -148,16 +241,27 @@ void	Server::command_msg(std::string input, int fd)
 void	Server::command_nick(std::string input, int fd)
 {
 	Client client = _clientTab[fd];
-	write_msg("before: ["+_clientTab[fd].getNickname()+"]");
+	std::string	msg;
 
 	size_t pos = input.find(' ');
 	std::string new_name = input.substr(pos+1);
-	write_msg("nick is:["+new_name+"]");
 	if(!_clientTab[fd].checkNickname(new_name))
-		return(replyMessage(fd, 432, client, new_name));
+	{
+		// replyMessage(fd, 432, client, new_name);		Causes wrong error message (tries to join a channel)
+		msg = "ircserver 432 :Erroneous nickname\r\n";
+		SendToClient(fd, msg);
+		return;
+	}
 	if (!checkNicknameClients(fd, new_name))
-		return(replyMessage(fd, 433, client, new_name));
+	{
+		// replyMessage(fd, 433, client, new_name);		Causes wrong error message (tries to join a channel)
+		msg = "ircserver 433 :Nickname is already in use\r\n";
+		SendToClient(fd, msg);
+		return;
+	}
+	write_msg("Before: ["+_clientTab[fd].getNickname()+"]");
 	changeNickname(fd, new_name);
+	write_msg("New nick is:["+new_name+"]");
 }
 
 void	Server::command_list(std::string input, int fd)
@@ -184,7 +288,7 @@ void	Server::command_info(std::string input, int fd)
 	size_t pos = input.find(' ');
 	if(pos == std::string::npos || pos+1 >= input.size() || (input.find(' ', pos+1) != std::string::npos))
 	{
-		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /INFO [Channel_nacheckNicknameClientsme or Client_name]\r\n", GREEN);
+		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /INFO [Channel_name or Client_name]\r\n", GREEN);
 		return;
 	}
 	std::string message;
@@ -205,22 +309,47 @@ void	Server::command_info(std::string input, int fd)
 		SendFormattedToClient(fd,MT_ERROR, "", "", "["+channel_name+"] is not a client or a channel.\r\n", RED);
 }
 
-
 void	Server::command_kick(std::string input, int fd)
 {
-	size_t pos1, pos2;
-	std::string channel_name, client_name;
+	size_t pos1, pos2, pos3;
+	std::string channel_name, client_name, reason;
 
 	pos1 = input.find(' ');
 	pos2 = input.find(' ', pos1+1);
-	if (pos2 == std::string::npos || pos2+1 > input.size() || input.find(' ', pos2+1) != std::string::npos)
+	if (pos2 == std::string::npos || pos2+1 > input.size())
 	{
-		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK [client_to_kick] [channel_name]\r\n", GREEN);
+		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK [client_to_kick] [Reason]\r\n", GREEN);
 		return;
 	}
 	
-	client_name = input.substr(pos1+1, pos2-pos1-1);
-	channel_name = input.substr(pos2+1);
+	pos3 = input.find(':', pos2+1);
+	channel_name = input.substr(pos1+2, pos2-pos1-2);
+	if (pos3 != std::string::npos)
+	{
+		client_name = input.substr(pos2+1, pos3-pos2-2);
+		reason = input.substr(pos3+1);
+	}
+	else
+	{
+		if (input.find(' ', pos2+1) != std::string::npos)
+		{
+			SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK [client_to_kick] [Reason]\r\n", GREEN);
+			return;
+		}
+		client_name = input.substr(pos2+1);
+		reason = "No specified reason.";
+	}
+
+
+	// std::map<std::string, channel>::iterator it = channel_list.begin();
+	// while(it != channel_list.end())
+	// {
+	// 	std::cout << it->second.name << " -> " << it->second.name.size() << std::endl;
+	// 	it++;
+	// }
+	std::cout << channel_name << " -> " << channel_name.size() << std::endl << client_name << " -> " << client_name.size() << std::endl << reason << std::endl;
+
+
 	if (channel_list.find(channel_name) != channel_list.end())
 	{
 		if (isOperator(channel_name, fd))
@@ -228,8 +357,9 @@ void	Server::command_kick(std::string input, int fd)
 			int fdToKick = isClient(client_name);
 			if (fdToKick != -1 && isMember(channel_name, fdToKick))
 			{
+				hexchat_channel_kick(fd, channel_name, client_name, reason);
 				channel_list[channel_name].members.erase(fdToKick);
-				SendFormattedToClient(fdToKick,MT_SERVER, "", "","You have been kicked from [" + channel_name + "]\r\n", LILAC);
+				// SendFormattedToClient(fdToKick,MT_SERVER, "", "","You have been kicked from [" + channel_name + "]: " + reason + "\r\n", LILAC);
 				check_empty_channel(fd);
 			}
 			else

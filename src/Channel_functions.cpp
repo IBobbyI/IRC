@@ -217,7 +217,6 @@ void Server::check_empty_channel(int fd)
 
     	if (current->second.members.empty())
     	{
-
        		SendToClient(fd,"Channel '" +current->first+ "' is now empty and is removed from server channel.\r\n");
         	channel_list.erase(current);
     	}

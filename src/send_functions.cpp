@@ -192,15 +192,36 @@ void	Server::hexchat_msg(int fd_sender, int fd_recepter, std::string msg)
 	SendToClient(fd_recepter, nickFormatMsg(fd_sender)+"PRIVMSG "+recepter.getNickname()+" :"+msg+"\r\n");
 }
 
+//MY hexchatChannelMsg
+// void	Server::hexchat_channel_msg(int senderfd, std::string channel_name, std::string msg)
+// {
+// 	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
+// 	if (it == channel_list.end())
+// 		return;
+
+// 	std::set<int>::iterator itc = it->second.members.begin();
+
+// 	std::string code = channelFormatMsg(senderfd, "PRIVMSG", channel_name);
+// 	while (itc != it->second.members.end())
+// 	{
+// 		if (*itc != senderfd)
+// 			SendToClient(*itc, code+" :"+msg+"\r\n");
+// 		++itc;
+// 	}
+// }
+
+
 void	Server::hexchat_channel_msg(int senderfd, std::string channel_name, std::string msg)
 {
 	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
 	if (it == channel_list.end())
 		return;
-
 	std::set<int>::iterator itc = it->second.members.begin();
+	Client &sender = _clientTab[senderfd];
 
-	std::string code = channelFormatMsg(senderfd, "PRIVMSG", channel_name);
+
+	std::string code = ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver PRIVMSG #"+channel_name;
+
 	while (itc != it->second.members.end())
 	{
 		if (*itc != senderfd)
