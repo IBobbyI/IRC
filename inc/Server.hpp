@@ -15,6 +15,8 @@
 #define RPL_ENDOFINVITELIST 347
 #define RPL_WHOREPLY 352
 
+
+
 #define RPL_ENDOFWHO 315
 #define RPL_ENDOFWHO_MSG ":End of WHO list\r\n"
 #define RPL_NOTOPIC 331
@@ -25,12 +27,22 @@
 #define ERR_NOSUCHNICK_MSG ":No such nick/channel\r\n"
 #define ERR_NOSUCHCHANNEL 403
 #define ERR_NOSUCHCHANNEL_MSG ":no such channel\r\n"
+#define ERR_ERRONEUSNICKNAME 432
+#define ERR_ERRONEUSNICKNAME_MSG ":Erroneus nickname\r\n"
+#define ERR_NICKNAMEINUSE 433
+#define ERR_NICKNAMEINUSE_MSG ":Nickname is already in use\r\n"
 #define ERR_USERNOTINCHANNEL 441
 #define ERR_USERNOTINCHANNEL_MSG ":User isn't ont the channel\r\n"
 #define ERR_NOTONCHANNEL 442
 #define ERR_NOTONCHANNEL_MSG ":You're not on that channel\r\n"
+#define ERR_USERONCHANNEL 443
+#define ERR_USERONCHANNEL_MSG ":is already on channel\r\n"
 #define ERR_NEEDMOREPARAMS 461
 #define ERR_NEEDMOREPARAMS_MSG ":Not enough parameters\r\n"
+#define ERR_ALREADYREGISTRED 462
+#define ERR_ALREADYREGISTRED_MSG ":You may not reregister\r\n"
+#define ERR_PASSWDMISMATCH 464
+#define ERR_PASSWDMISMATCH_MSG ":Password incorrect\r\n"
 #define ERR_CHANNELISFULL 471
 #define ERR_CHANNELISFULL_MSG ":Cannot join channel (+l)\r\n"
 #define ERR_UNKNOWNMODE 472
@@ -78,13 +90,13 @@ class Server
 		void	hexchat_msg(int fd_sender, int fd_recepter, std::string msg);
 		void	hexchat_channel_msg(int senderfd, std::string channel, std::string msg);
 		void	hexchat_channel_join(int senderfd, std::string channel);
+		void	hexchat_channel_kick(int senderfd, std::string channel_name, std::string target_name, std::string reason);
 		void	hexchat_sendToChannel(int senderfd, std::string channel_name, std::string key, std::string msg);
 		void	join_channel_reply(int fd, std::string channel_name);
-		void	replyMessage(int fd, int seq, Client  client, std::string channel);
+		// void	replyMessage(int fd, int seq, Client  client, std::string channel);
 		void	create_channel_reply(int fd, std::string channel_name);
 		bool	replyIRC(int fd, int num,std::string param, std::string msg);
 
-		void	command_who(std::string input, int fd, std::string channel_name);
 		void	newChannel(std::string name, int fd);
 		void	SendToClient(int fd, const std::string &message);
 		void	SendColoredToClient(int fd, const std::string &color, const std::string &text);

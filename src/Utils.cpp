@@ -219,7 +219,6 @@ std::string toString(int n)
     return oss.str();
 }
 
-<<<<<<< HEAD
 int toInt(std::string str)
 {
 	int n;
@@ -230,6 +229,4 @@ int toInt(std::string str)
     return n;
 }
 
-=======
->>>>>>> Elie
 

@@ -217,10 +217,9 @@ void	Server::hexchat_channel_msg(int senderfd, std::string channel_name, std::st
 	if (it == channel_list.end())
 		return;
 	std::set<int>::iterator itc = it->second.members.begin();
-	Client &sender = _clientTab[senderfd];
 
 
-	std::string code = ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver PRIVMSG #"+channel_name;
+	std::string code = channelFormatMsg(senderfd, "PRIVMSG", channel_name);
 
 	while (itc != it->second.members.end())
 	{
@@ -294,36 +293,53 @@ void Server::join_channel_reply(int fd, std::string channel_name)
 	// replyIRC(fd, RPL_ENDOFWHO, "#"+channel_name, RPL_ENDOFWHO_MSG);
 }
 
-void	Server::replyMessage(int fd, int seq, Client client, std::string channel)
-{
-	std::string msg;
+// void	Server::replyMessage(int fd, int seq, Client client, std::string channel)
+// {
+// 	std::string msg;
 
-	if(seq == 001)
-		msg = "Welcome to the Internet Relay Network "+client.getNickname()+"!"+client.getUsername()+"@ircserver\r\n";
-	else if(seq == 002)
-		msg = "Your host is ircserver, running version 1.0\r\n";
-	else if (seq == 331)
-		msg = ":ircserver 331 "+client.getNickname()+" #"+channel+" :no topic is set\r\n";
-	else if (seq == 332)
-		msg = ":ircserver 332 "+client.getNickname()+" #"+channel+" :"+channel_list[channel].topic+"\r\n";
-	else if(seq == 353)
-		msg =  ":ircserver 353 "+client.getNickname()+" = #"+channel+" :"+getChannelMembers(channel)+"\r\n";
-	else if (seq == 366)
-		msg = ":ircserver 366 "+client.getNickname()+" #"+channel+" :End of /NAMES list.\r\n";
-	else if(475)
-		msg = ":ircserver 475 "+client.getNickname()+" #"+channel+" :Cannot join channel (+k) - bad key\r\n";
-	else if(seq == 473)
-		msg = ":ircserver 473 "+client.getNickname()+" #"+channel+" :Cannot join channel (+i)\r\n";
-	else if(433)
-		msg = "ircserver 433 "+client.getNickname()+" "+channel+" :Nickname is already in use\r\n";
-	else if(432)
-		msg = "ircserver 432 "+client.getNickname()+" "+channel+" :Erroneous nickname\r\n";
-	SendToClient(fd, msg);
-}
+// 	if(seq == 001)
+// 		msg = "Welcome to the Internet Relay Network "+client.getNickname()+"!"+client.getUsername()+"@ircserver\r\n";
+// 	else if(seq == 002)
+// 		msg = "Your host is ircserver, running version 1.0\r\n";
+// 	else if (seq == 331)
+// 		msg = ":ircserver 331 "+client.getNickname()+" #"+channel+" :no topic is set\r\n";
+// 	else if (seq == 332)
+// 		msg = ":ircserver 332 "+client.getNickname()+" #"+channel+" :"+channel_list[channel].topic+"\r\n";
+// 	else if(seq == 353)
+// 		msg =  ":ircserver 353 "+client.getNickname()+" = #"+channel+" :"+getChannelMembers(channel)+"\r\n";
+// 	else if (seq == 366)
+// 		msg = ":ircserver 366 "+client.getNickname()+" #"+channel+" :End of /NAMES list.\r\n";
+// 	else if(475)
+// 		msg = ":ircserver 475 "+client.getNickname()+" #"+channel+" :Cannot join channel (+k) - bad key\r\n";
+// 	else if(seq == 473)
+// 		msg = ":ircserver 473 "+client.getNickname()+" #"+channel+" :Cannot join channel (+i)\r\n";
+// 	else if(433)
+// 		msg = "ircserver 433 "+client.getNickname()+" "+channel+" :Nickname is already in use\r\n";
+// 	else if(432)
+// 		msg = "ircserver 432 "+client.getNickname()+" "+channel+" :Erroneous nickname\r\n";
+// 	SendToClient(fd, msg);
+// }
 
 bool	Server::replyIRC(int fd, int num,std::string param, std::string msg)
 {
 	std::string res = ":ircserver "+toString(num)+" "+_clientTab[fd].getNickname()+" "+param+" "+msg;
 	SendToClient(fd, res);
 	return false;
+}
+
+void	Server::hexchat_channel_kick(int senderfd, std::string channel_name, std::string target_name, std::string reason)
+{
+	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
+	if (it == channel_list.end())
+		return;
+	std::set<int>::iterator itc = it->second.members.begin();
+	Client &sender = _clientTab[senderfd];
+
+	std::string code = ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver KICK #"+channel_name+" "+target_name;
+
+	while (itc != it->second.members.end())
+	{
+		SendToClient(*itc, code+" :"+reason+"\r\n");
+		++itc;
+	}
 }

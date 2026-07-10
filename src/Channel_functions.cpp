@@ -208,6 +208,7 @@ void Server::removeClientFromChannel(int fd)
 
 void Server::check_empty_channel(int fd)
 {
+	(void)fd;
 	std::map<std::string, channel>::iterator it= channel_list.begin();
 
 	while (it != channel_list.end())
@@ -217,7 +218,7 @@ void Server::check_empty_channel(int fd)
 
     	if (current->second.members.empty())
     	{
-       		SendToClient(fd,"Channel '" +current->first+ "' is now empty and is removed from server channel.\r\n");
+       		// SendToClient(fd,"Channel '" +current->first+ "' is now empty and is removed from server channel.\r\n");
         	channel_list.erase(current);
     	}
 	}
