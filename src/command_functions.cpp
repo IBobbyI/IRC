@@ -145,7 +145,10 @@ void	Server::command_msg(std::string input, int fd)
 
 	int fdToSend = isClient(channel_name);
 	if (fdToSend != -1)
-		hexchat_msg(fd, fdToSend, message+"\r\n");
+	{
+		if (fd != fdToSend)
+			hexchat_msg(fd, fdToSend, message+"\r\n");
+	}
     else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
 		hexchat_channel_msg(fd, channel_name,message);
 }
@@ -204,7 +207,7 @@ void	Server::command_info(std::string input, int fd)
 	size_t pos = input.find(' ');
 	if(pos == std::string::npos || pos+1 >= input.size() || (input.find(' ', pos+1) != std::string::npos))
 	{
-		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /INFO [Channel_nacheckNicknameClientsme or Client_name]\r\n", GREEN);
+		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /INFO [Channel_name or Client_name]\r\n", GREEN);
 		return;
 	}
 	std::string message;
@@ -227,20 +230,45 @@ void	Server::command_info(std::string input, int fd)
 
 void	Server::command_kick(std::string input, int fd)
 {
-	size_t pos1, pos2;
-	std::string channel_name, client_name;
+	size_t pos1, pos2, pos3;
+	std::string channel_name, client_name, reason;
 
 	pos1 = input.find(' ');
 	pos2 = input.find(' ', pos1+1);
-	if (pos2 == std::string::npos || pos2+1 > input.size() || input.find(' ', pos2+1) != std::string::npos)
+	if (pos2 == std::string::npos || pos2+1 > input.size())
 	{
-		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK [client_to_kick] [channel_name]\r\n", GREEN);
+		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK [client_to_kick] [Reason]\r\n", GREEN);
 		return;
 	}
 	
-	client_name = input.substr(pos1+1, pos2-pos1-1);
-	channel_name = input.substr(pos2+1);
-	std::cout << "ch name :" << channel_name << std::endl << "cl name: " << client_name << std::endl;
+	pos3 = input.find(':', pos2+1);
+	channel_name = input.substr(pos1+2, pos2-pos1-2);
+	if (pos3 != std::string::npos)
+	{
+		client_name = input.substr(pos2+1, pos3-pos2-2);
+		reason = input.substr(pos3+1);
+	}
+	else
+	{
+		if (input.find(' ', pos2+1) != std::string::npos)
+		{
+			SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK [client_to_kick] [Reason]\r\n", GREEN);
+			return;
+		}
+		client_name = input.substr(pos2+1);
+		reason = "No specified reason.";
+	}
+
+
+	// std::map<std::string, channel>::iterator it = channel_list.begin();
+	// while(it != channel_list.end())
+	// {
+	// 	std::cout << it->second.name << " -> " << it->second.name.size() << std::endl;
+	// 	it++;
+	// }
+	std::cout << channel_name << " -> " << channel_name.size() << std::endl << client_name << " -> " << client_name.size() << std::endl << reason << std::endl;
+
+
 	if (channel_list.find(channel_name) != channel_list.end())
 	{
 		if (isOperator(channel_name, fd))
@@ -248,8 +276,9 @@ void	Server::command_kick(std::string input, int fd)
 			int fdToKick = isClient(client_name);
 			if (fdToKick != -1 && isMember(channel_name, fdToKick))
 			{
+				hexchat_channel_kick(fd, channel_name, client_name, reason);
 				channel_list[channel_name].members.erase(fdToKick);
-				SendFormattedToClient(fdToKick,MT_SERVER, "", "","You have been kicked from [" + channel_name + "]\r\n", LILAC);
+				// SendFormattedToClient(fdToKick,MT_SERVER, "", "","You have been kicked from [" + channel_name + "]: " + reason + "\r\n", LILAC);
 				check_empty_channel(fd);
 			}
 			else

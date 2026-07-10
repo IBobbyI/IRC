@@ -228,3 +228,20 @@ void Server::join_channel_reply(int fd, std::string channel_name, Client client)
 	message = create_channel_reply(fd, channel_name, client);
 	hexchat_channel_join(fd, channel_name, message);
 }
+
+void	Server::hexchat_channel_kick(int senderfd, std::string channel_name, std::string target_name, std::string reason)
+{
+	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
+	if (it == channel_list.end())
+		return;
+	std::set<int>::iterator itc = it->second.members.begin();
+	Client &sender = _clientTab[senderfd];
+
+	std::string code = ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver KICK #"+channel_name+" "+target_name;
+
+	while (itc != it->second.members.end())
+	{
+		SendToClient(*itc, code+" :"+reason+"\r\n");
+		++itc;
+	}
+}

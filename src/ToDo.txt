@@ -8,10 +8,11 @@ Test functions
                 LIST                
                     - Already exists in Hexchat, delete ?
                 KICK                
-                    - Correct uses
-                    - not in channel
+                    - Correct uses  *
+                    - not in chan   *
+                    - Adjust to work like hexchat   *
                 INVITE              
-                    - Correct uses *
+                    - Correct uses  *
                     - Bug test      *
                     - Does not work exactly like Hexchat
                 TOPIC               

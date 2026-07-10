@@ -47,6 +47,7 @@ class Server
 		void	hexchat_msg(int fd_sender, int fd_recepter, std::string msg);
 		void	hexchat_channel_msg(int senderfd, std::string channel, std::string msg);
 		void	hexchat_channel_join(int senderfd, std::string channel, std::string msg);
+		void	hexchat_channel_kick(int senderfd, std::string channel_name, std::string target_name, std::string reason);
 		void	join_channel_reply(int fd, std::string channel_name, Client client);
 		void	replyMessage(int fd, int seq, Client  client, std::string channel);
 		std::string create_channel_reply(int fd, std::string channel_name, Client client);
