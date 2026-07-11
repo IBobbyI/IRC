@@ -1,8 +1,7 @@
 Test functions  
-                USER                
-                    - Delete ?
                 LIST                
-                    - Already exists in Hexchat, delete ?
+                    - Already exists in Hexchat, delete ?   
+                    - Replace LIST By /INFO all ?           *
                 INVITE              
                     - Correct uses  *
                     - Bug test      *
@@ -15,13 +14,5 @@ Test functions
                     - Can't use Topic to just see the current Topic
                 LEAVE               
                     - replace leave with part to work like hexchat
-                MODE                
-                    -o  
-                        - Can give operator to someone not in channel ! *
-                    -l  
-                        - Can enter non numeric values !                            *
-                        - Can join channel even if it's go over the limits          *
-                        - Can set limits lower than the curent members in channel   *
-                    - Issue when using Mode inside a channel                        *
                 
 ctrl+d working ?    

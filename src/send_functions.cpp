@@ -245,3 +245,19 @@ void	Server::hexchat_channel_kick(int senderfd, std::string channel_name, std::s
 		++itc;
 	}
 }
+
+void	Server::hexchat_channel_part(int fd, std::string channel_name, std::string reason)
+{
+	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
+	if (it == channel_list.end())
+		return;
+	std::set<int>::iterator itc = it->second.members.begin();
+	Client &leaver = _clientTab[fd];
+	std::string code = ":"+leaver.getNickname()+"!"+leaver.getUsername()+"@ircserver PART #"+channel_name+" :"+reason+"\r\n";
+
+	while (itc != it->second.members.end())
+	{
+		SendToClient(*itc, code);
+		itc++;
+	}
+}

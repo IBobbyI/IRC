@@ -3,7 +3,7 @@
 int		Server::defineCommand(std::string command)
 {
 	int i = 0;
-	std::string list[12] = {"JOIN", "PRIVMSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT", "TOPIC", "LEAVE"};
+	std::string list[12] = {"JOIN", "PRIVMSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT", "TOPIC", "PART"};
 
     while (i < 12)
     {
@@ -36,7 +36,7 @@ bool    Server::checkCommands(std::string input, int fd)
 		first_arg = input;
 
 	void (Server::*tab[12])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
-	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic, &Server::command_leave};
+	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic, &Server::command_part};
 
     int c = defineCommand(first_arg);
 	if (c == -1)
@@ -210,6 +210,33 @@ void	Server::command_list(std::string input, int fd)
 	SendToClient(fd, msg);
 }
 
+void	Server::printChannelList(int fd)
+{
+	std::string message = "Channel list:\n";
+	std::map<std::string, channel>::iterator it = channel_list.begin();
+	while (it != channel_list.end())
+	{
+		message += " - " + it->first + "\n";
+		it++;
+	}
+	message += "\r\n";
+	SendToClient(fd, message);
+}
+
+void	Server::printClientList(int fd)
+{
+	std::string message = "Client list:\n";
+	std::map<int, Client>::iterator it = _clientTab.begin();
+	while (it != _clientTab.end())
+	{
+		message += " - " + it->second.getNickname() + "\n";
+		it++;
+	}
+	message += "\r\n";
+	SendToClient(fd, message);
+
+}
+
 void	Server::command_info(std::string input, int fd)
 {
 	size_t pos = input.find(' ');
@@ -231,6 +258,11 @@ void	Server::command_info(std::string input, int fd)
 	{
 		message = getChannelInfo(channel_name);
 		SendToClient(fd, message);
+	}
+	else if (channel_name == "all")
+	{
+		printChannelList(fd);
+		printClientList(fd);
 	}
 	else
 		SendFormattedToClient(fd,MT_ERROR, "", "", "["+channel_name+"] is not a client or a channel.\r\n", RED);
@@ -266,16 +298,6 @@ void	Server::command_kick(std::string input, int fd)
 		client_name = input.substr(pos2+1);
 		reason = "No specified reason.";
 	}
-
-
-	// std::map<std::string, channel>::iterator it = channel_list.begin();
-	// while(it != channel_list.end())
-	// {
-	// 	std::cout << it->second.name << " -> " << it->second.name.size() << std::endl;
-	// 	it++;
-	// }
-	std::cout << channel_name << " -> " << channel_name.size() << std::endl << client_name << " -> " << client_name.size() << std::endl << reason << std::endl;
-
 
 	if (channel_list.find(channel_name) != channel_list.end())
 	{
@@ -414,101 +436,68 @@ void    Server::command_topic(std::string input, int fd)
 	}
 }
 
-void	Server::command_leave(std::string input, int fd)
-{
-	std::string channel_name;
-	size_t pos = input.find(' ');
-
-	if (pos == std::string::npos || pos+1 >= input.size() || input.find(' ', pos+1) != std::string::npos)
-	{
-		SendFormattedToClient(fd,MT_INFO, "", "", "Usage: /LEAVE channel_name", GREEN);
-		return;
-	}
-
-    channel_name = input.substr(pos+1);
-  
-	if(!isMember(channel_name, fd))
-	{
-		SendFormattedToClient(fd, MT_ERROR, "","", "You are not a members of '"+channel_name+"'\r\n", RED);
-		return;
-	}
-
-	if(isMember(channel_name, fd))
-		channel_list[channel_name].members.erase(fd);
-	if(isOperator(channel_name, fd))
-		channel_list[channel_name].operators.erase(fd);
-	if (isInvited(channel_name, fd))
-		channel_list[channel_name].invite_list.erase(fd);
-	SendFormattedToClient(fd, MT_SERVER, "", "", "You left ["+channel_name+"]\r\n", LILAC);
-	check_empty_channel(fd);
-}
-
-// void	Server::command_join(std::string input, int fd)
+// void	Server::command_leave(std::string input, int fd)
 // {
-// 	Client &client = _clientTab[fd];
-// 	std::string channel_name, message, msg, key, single_channel_name, single_key;
+// 	std::string channel_name;
 // 	size_t pos = input.find(' ');
+
+// 	if (pos == std::string::npos || pos+1 >= input.size() || input.find(' ', pos+1) != std::string::npos)
+// 	{
+// 		SendFormattedToClient(fd,MT_INFO, "", "", "Usage: /LEAVE channel_name", GREEN);
+// 		return;
+// 	}
 
 //     channel_name = input.substr(pos+1);
   
-//     if(channel_name.find(',') != std::string::npos)
+// 	if(!isMember(channel_name, fd))
 // 	{
-// 		single_channel_name = channel_name.substr(0,channel_name.find(','));
-// 		if(key.find(',') != std::string::npos)
-// 		{
-// 			single_key = key.substr(0, key.find(','));
-// 			key = " "+key.substr(key.find(',')+1);
-// 		}
-// 		else if(!key.empty())
-// 		{
-// 			single_key = key;
-// 			key = "";
-// 		}
-// 		command_join("/JOIN "+ channel_name.substr(channel_name.find(",")+1)+key, fd);
-// 		channel_name = single_channel_name ;
+// 		SendFormattedToClient(fd, MT_ERROR, "","", "You are not a members of '"+channel_name+"'\r\n", RED);
+// 		return;
 // 	}
 
-//     if (channel_list.find(channel_name) != channel_list.end())
-//     {
-// 		if(channel_list[channel_name].has_key)
-// 		{
-// 			if(single_key.empty() || single_key != channel_list[channel_name].key)
-// 				return(SendFormattedToClient(fd, MT_ERROR, "", "","Wrong password key! Channel is protected.\r\n", RED));
-// 		}
-//         if (channel_list[channel_name].inv_only == true)
-//         {
-//             if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
-//                 channel_list[channel_name].members.insert(fd);
-//             else
-//             {
-//                 message = channel_name + ": Cannot join channel.\r\n";
-//                 SendFormattedToClient(fd,MT_ERROR, "", "", message, RED);
-// 				return;
-//             }
-//         }
-// 		// else if (isMember(channel_name, fd))
-// 		// {
-// 		// 	SendFormattedToClient(fd, MT_WARN, "", "","You are already member of channel ["+channel_name+"]\r\n", YELLOW);
-// 		// 	return;
-// 		// }
-//         else
-//             channel_list[channel_name].members.insert(fd);
-// 		SendToClient(fd, ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver JOIN :"+channel_name+"\r\n");
-// 		replyMessage(fd, 331, _clientTab[fd], channel_name, "");
-// 		// replyMessage(fd, 353, _clientTab[fd], channel_name, "");
-// 		// replyMessage(fd, 366, _clientTab[fd], channel_name, "");
-//     }
-//     else
-// 	{
-//         newChannel(channel_name, fd);
-// 		SendToClient(fd, ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver JOIN :"+channel_name+"\r\n");
-// 		replyMessage(fd, 331, _clientTab[fd], channel_name, "");
-// 		// replyMessage(fd, 353, _clientTab[fd], channel_name, "");
-// 		// replyMessage(fd, 366, _clientTab[fd], channel_name, "");
-// 		if(!single_key.empty())
-// 			setPassword(fd, single_key, channel_name, "+");
-// 	}
+// 	if (isMember(channel_name, fd))
+// 		channel_list[channel_name].members.erase(fd);
+// 	if (isOperator(channel_name, fd))
+// 		channel_list[channel_name].operators.erase(fd);
+// 	if (isInvited(channel_name, fd))
+// 		channel_list[channel_name].invite_list.erase(fd);
+// 	SendFormattedToClient(fd, MT_SERVER, "", "", "You left ["+channel_name+"]\r\n", LILAC);
+// 	check_empty_channel(fd);
 // }
+
+void	Server::command_part(std::string input, int fd)
+{
+	std::string channel_name, reason, temp;
+	size_t	pos1, pos2;
+
+	pos1 = input.find(' ');
+	if (pos1 == std::string::npos || pos1+1 > input.size())
+	{
+		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /PART channel reason\r\n", GREEN);
+		return;
+	}
+	pos2 = input.find(':', pos1+1);
+	temp = input.substr(pos1+1, pos2-pos1-1);
+	if (temp.find('#') != std::string::npos)
+		channel_name = input.substr(pos1+2, pos2-pos1-2);
+	else
+		channel_name = input.substr(pos1+1, pos2-pos1-1);
+	reason = input.substr(pos2+1);
+	
+	if (channel_list.find(channel_name) == channel_list.end())
+	{
+		SendFormattedToClient(fd, MT_INFO, "", "", "Wrong channel name\r\n", GREEN);
+		return;
+	}
+	if (!isMember(channel_name, fd))
+	{
+		SendFormattedToClient(fd, MT_INFO, "", "", "You are not in channel\r\n", GREEN);
+		return;
+	}
+	hexchat_channel_part(fd, channel_name, reason);
+	channel_list[channel_name].members.erase(fd);
+	check_empty_channel(fd);
+}
 
 void	Server::command_who(std::string input, int fd, std::string channel_name)
 {

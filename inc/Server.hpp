@@ -48,6 +48,7 @@ class Server
 		void	hexchat_channel_msg(int senderfd, std::string channel, std::string msg);
 		void	hexchat_channel_join(int senderfd, std::string channel, std::string msg);
 		void	hexchat_channel_kick(int senderfd, std::string channel_name, std::string target_name, std::string reason);
+		void	hexchat_channel_part(int fd, std::string channel_name, std::string reason);
 		void	join_channel_reply(int fd, std::string channel_name, Client client);
 		void	replyMessage(int fd, int seq, Client  client, std::string channel);
 		std::string create_channel_reply(int fd, std::string channel_name, Client client);
@@ -83,6 +84,8 @@ class Server
 		void    command_msg(std::string input, int fd);
 		void    command_nick(std::string input, int fd);
 		void    command_list(std::string input, int fd);
+		void	printClientList(int fd);
+		void	printChannelList(int fd);
 		void    command_info(std::string input, int fd);
 		void    command_kick(std::string input, int fd);
 		void    command_invite(std::string input, int fd);
@@ -94,7 +97,7 @@ class Server
 		void    command_pass(int fd, std::string input, Client& client);
 		void    command_notFound(int fd, std::string command);
 		void    command_setInfos(int fd, std::string input, Client& client);
-		void	command_leave(std::string input, int fd);
+		void	command_part(std::string input, int fd);
 
 		bool	checkModes(int fd, size_t pos3, std::string input, std::string channel, std::string opt);
 		void	selectMode(int fd, size_t pos3, std::string input, std::string channel, std::string opt);
