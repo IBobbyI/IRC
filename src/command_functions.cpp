@@ -412,14 +412,14 @@ void	Server::command_invite(std::string input, int fd)
 		if (isMember(channel_name, fdToAdd))
 			replyIRC(fd, ERR_USERONCHANNEL, client_name+" "+channel_name, ERR_USERONCHANNEL_MSG);
 		else
-			{
-				write_msg("channel name is: "+channel_name);
-				channel_list[channel_name].invite_list.insert(fdToAdd);
-				replyIRC(fd, 341, client_name, "#"+channel_name+"\r\n");
-				SendToClient(fdToAdd, nickFormatMsg(fd)+"INVITE "+client_name+" :#"+channel_name+"\r\n");
-				// SendFormattedToClient(fdToAdd, MT_SERVER, "", "", "You have been invited to [" + channel_name + "].\r\n", LILAC);
-			}
+		{
+			write_msg("channel name is: "+channel_name);
+			channel_list[channel_name].invite_list.insert(fdToAdd);
+			replyIRC(fd, 341, client_name, "#"+channel_name+"\r\n");
+			SendToClient(fdToAdd, nickFormatMsg(fd)+"INVITE "+client_name+" :#"+channel_name+"\r\n");
+			// SendFormattedToClient(fdToAdd, MT_SERVER, "", "", "You have been invited to [" + channel_name + "].\r\n", LILAC);
 		}
+	}
 }
 
 void    Server::command_quit(std::string input, int fd)
