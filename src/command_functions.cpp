@@ -85,6 +85,14 @@ void	Server::command_join(std::string input, int fd)
 		multi_join(channel_name, &channel_name, &key,fd);
     if (channel_list.find(channel_name) != channel_list.end())
     {
+		if (channel_list[channel_name].has_limit)
+		{
+			if (channel_list[channel_name].members.size() <= channel_list[channel_name].user_limit)
+			{
+				SendFormattedToClient(fd, MT_ERROR, "", "", "Can't join channel, not enough space for more member!\r\n", RED);
+				return;
+			}
+		}
 		if(channel_list[channel_name].has_key)
 		{
 			if(key.empty() || key != channel_list[channel_name].key)

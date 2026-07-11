@@ -1,16 +1,8 @@
 Test functions  
-                PRIVMSG             
-                    - Can send message to self
-                    - Correct uses  *
-                    - no crash      *
                 USER                
                     - Delete ?
                 LIST                
                     - Already exists in Hexchat, delete ?
-                KICK                
-                    - Correct uses  *
-                    - not in chan   *
-                    - Adjust to work like hexchat   *
                 INVITE              
                     - Correct uses  *
                     - Bug test      *
@@ -25,9 +17,11 @@ Test functions
                     - replace leave with part to work like hexchat
                 MODE                
                     -o  
-                        - Can give operator to someone not in channel !
+                        - Can give operator to someone not in channel ! *
                     -l  
-                        - Can enter non numeric values !
-                    - Issue when using Mode inside a channel
+                        - Can enter non numeric values !                            *
+                        - Can join channel even if it's go over the limits          *
+                        - Can set limits lower than the curent members in channel   *
+                    - Issue when using Mode inside a channel                        *
                 
 ctrl+d working ?    

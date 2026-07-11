@@ -78,7 +78,7 @@ void Server::selectMode(int fd, size_t pos3, std::string input, std::string chan
 void    Server::command_mode(std::string input, int fd)
 {
 	size_t pos1, pos2, pos3;
-	std::string channel_name, opt;
+	std::string channel_name, opt, temp;
 
 	pos1 = input.find(' ');
 	pos2 = input.find(' ', pos1+1);
@@ -88,7 +88,11 @@ void    Server::command_mode(std::string input, int fd)
 		// replyMessage(fd, 353, _clientTab[fd], channel_name, "");
 		return;
 	}
-	channel_name = input.substr(pos1+1, pos2-pos1-1);
+	temp = input.substr(pos1+1, pos2-pos1-1);
+	if (temp.find('#') != std::string::npos)
+		channel_name = input.substr(pos1+2, pos2-pos1-2);
+	else
+		channel_name = input.substr(pos1+1, pos2-pos1-1);
 	if(!isOperator(channel_name, fd))
 	{
 		SendFormattedToClient(fd, MT_ERROR, "", "", "Only channel operator can use 'MODE' command!\r\n", RED);
@@ -125,19 +129,27 @@ void Server::commande_mode_help(int fd)
 
 void Server::limitUser(int fd, std::string str, std::string name, std::string opt)
 {
-	int n;
-	std::stringstream ss(str);
-	ss >> n;
-
-	channel_list[name].user_limit = n;
 	if(opt[0] == '+')
 	{
+		int n = StringToInt(str);
+		if (n <= 0)
+		{
+			SendFormattedToClient(fd, MT_ERROR, "", "", "You must give a positiv numeric value for user limits!\r\n", RED);
+			return;
+		}
+		int	size = channel_list[name].members.size();
+		if (n < size)
+		{
+			SendFormattedToClient(fd, MT_ERROR, "", "", "Can't set a limit lower than the current number of member!\r\n", RED);
+			return;
+		}
+		channel_list[name].user_limit = n;
 		channel_list[name].has_limit = true;
 		SendFormattedToClient(fd, MT_SERVER, "","", "Channel is now limited to '"+str+"' user!\r\n", MAGENTA);
 	}
 	else if (opt[0] == '-')
 	{
-		channel_list[name].inv_only = false;
+		channel_list[name].has_limit = false;
 		SendFormattedToClient(fd,MT_SERVER, "", "", "User limits is now off!\r\n", MAGENTA);
 	}	
 }
@@ -196,6 +208,11 @@ void Server::setOperator(int fd,std::string channel, std::string name, std::stri
 			SendFormattedToClient(fd, MT_WARN, "", "", "'"+name+"' is already an operator for ["+channel+"].\r\n", YELLOW);
 			return;
 		}
+		else if (!isMember(channel, fdToAdd))
+		{
+			SendFormattedToClient(fd, MT_WARN, "", "", "'"+name+"' is not in ["+channel+"].\r\n", YELLOW);
+			return;
+		}
 		channel_list[channel].operators.insert(fdToAdd);
 		SendFormattedToClient(fd, MT_SERVER, "", "", "'"+name+"' is now an operator for ["+channel+"]\r\n", MAGENTA);
 		SendFormattedToClient(fdToAdd,MT_SERVER, "", "", "You are now an operator for ["+channel+"]\r\n", MAGENTA);
@@ -205,6 +222,11 @@ void Server::setOperator(int fd,std::string channel, std::string name, std::stri
 		if (!isOperator(channel, fdToAdd))
 		{
 			SendFormattedToClient(fd,MT_ERROR, "", "",  "'"+name+"' is not an operator for ["+channel+"]\r\n", RED);
+			return;
+		}
+		else if (!isMember(channel, fdToAdd))
+		{
+			SendFormattedToClient(fd, MT_WARN, "", "", "'"+name+"' is not in ["+channel+"].\r\n", YELLOW);
 			return;
 		}
 		channel_list[channel].operators.erase(fdToAdd);

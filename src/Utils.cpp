@@ -172,7 +172,7 @@ int	StringToInt(std::string s)
 	int res = 0;
 	int mult = 1;
 
-	if (!isNumbers(s))
+	if (!isNumbers(s) || i >= 9)
 		return (-1);
 	while (i >= 0)
 	{
