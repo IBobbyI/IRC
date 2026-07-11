@@ -389,11 +389,14 @@ void	Server::command_invite(std::string input, int fd)
 
 	channel_pos =input.find('#');
 	if(channel_pos == std::string::npos)
+	{
 		channel_pos = input.find(' ', client_pos);
-	channel_pos+= 1;
-
-	channel_name = input.substr(channel_pos);
-	client_name = input.substr(client_pos, channel_pos-client_pos-1);
+		client_name = input.substr(client_pos, channel_pos+1-client_pos-1);
+	}
+	else
+		client_name = input.substr(client_pos, channel_pos+1-client_pos-2);
+	
+	channel_name = input.substr(channel_pos+1);
 	int fdToAdd = isClient(client_name);
 
 	if(channel_list.find(channel_name) == channel_list.end())
