@@ -98,12 +98,13 @@ void	Server::disconnectClient(int x)
 
 bool Server::checkNicknameClients(int fd, std::string nick)
 {
+	Client &client = _clientTab[fd];
 	std::map<int, Client>::iterator it;
 	for(it = _clientTab.begin(); it != _clientTab.end(); it++)
 	{
 		if(it->second.getNickname() == nick)
 		{
-			SendFormattedToClient(fd, MT_ERROR, "","","Nickname already exists!\r\n", RED);
+			SendToClient(fd, ":ircserver 433 "+client.getNickname()+" "+nick+" :Nickname is already in use");
 			return(false);
 		}
 	}
@@ -150,7 +151,6 @@ void	Server::connectClient()
 
 	Client n(_idxFd, clientFd);
 	_clientTab[clientFd] = n;
-	_clientTab[clientFd].connexionMessage();
 
 	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1)
 		error_msg("Client Fcntl failed");
@@ -162,15 +162,41 @@ void	Server::connectClient()
 	_fds.push_back(client_fd);
 
 	_idxFd++;
+	write_msg("Client connected!\r\n");
 }
 
 // ----------------------------------------------------------------------------------------------------------
 
 void	Server::changeNickname(int fd, std::string name)
 {
-	_clientTab[fd].setNickname(name);
-}
+	std::string msg;
+	std::set<int> notified;
 
+	Client &client = _clientTab[fd];
+
+	msg = ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver NICK :"+name+"\r\n";
+	client.setNickname(name);
+	SendToClient(fd, msg);
+
+	std::map<std::string, channel>::iterator it = channel_list.begin();
+	while(it != channel_list.end())
+	{
+		if(isMember(it->second.name, fd))
+		{
+			std::set<int>::iterator itc = it->second.members.begin();
+			while (*itc != fd)
+			{
+				if (*itc != fd && notified.find(*itc) == notified.end())
+				{
+					SendToClient(*itc,msg);
+					notified.insert(*itc);
+				}
+				++itc;
+			}
+		}
+		it++;
+	}
+}
 
 void	Server::SendListClient(int fd)
 {
@@ -196,16 +222,17 @@ std::string Server::getClientInfo(int fd)
 
 // ----------------------------------------------------------------------------------------------------------
 
+// Add Helper for PART
 std::string	Server::getHelperMessage(int c)
 {
 
 	switch (c)
 	{
 		case -1:
-			return ("Hey ! This command does not exists, here is a list of all available commands:.\n[JOIN, MSG, NICK, LIST, INFO, KICK, INVITE, QUIT, HELPBOT, TOPIC, MODE]\r\n");
+			return ("Hey ! Here is a list of all available commands:.\n[JOIN, PRIVMSG, NICK, INFO, KICK, INVITE, QUIT, MODE, HELPBOT, TOPIC]\r\n");
 		case 0:		// JOIN
 			return ("The JOIN command is used to join or create channels, depends if it already exists or not. If you try to create a new channel, take note that its name cannot contain any space type\nUsage: /JOIN [channel_name]\r\n");
-		case 1:		// MSG
+		case 1:		// PRIVMSG
 			return ("The MSG command is used to send a private message either to a specified client or a whole channel! Note that if you're not a member of a channel you can't send message in it.\n*And Remember, don't be mean c:*\nUsage: /MSG [Channel_name or Client_name] [message]\r\n");
 		case 2:		// NICK
 			return ("The NICK command allows you to change your nickname! Remember that there is somme rules around your nickname:\n - It cannot contain more than 9 characters;\n - It have to start with a letter, capital or not;\n - It can only contain authorized characters: numbers, letters and some specified special characters : -[]\\^{}_\nUsage: /NICK [new_nickname]\r\n");
@@ -219,12 +246,12 @@ std::string	Server::getHelperMessage(int c)
 			return ("The INVITE command will be available only if you are operators on a channel. It will put a client on the invite list of a channel, this will give them the right to join it with the /JOIN command. Only works if the invite mode is set on the channel.\nUsage: /INVITE [client_name] [channel_name]\r\n");
 		case 7:		// QUIT
 			return ("The QUIT command is used to leave the server!\nUsage: /QUIT\r\n");
-		case 8:		// HELPBOT
-			return ("Helloooo, I am your helpbot! I will tell you how to use any commands on this server! If you want a list of all available command, just type /HELPBOT COMMANDS!\nUsage: /HELPBOT [Command_name]\r\n");
-		case 9:		// TOPIC
-			return ("The TOPIC command will be available only if you are operators on a channel. It is used to change the topic of a channel, only if the Topic mdoe is set on.\nUsage: /TOPIC [Topic]\r\n");
-		case 10:	// MODE
+		case 8:		// MODE
 			return ("The MODE command will be available only if you are operators on a channel. It will allow you to change parameters of a channel. There is 5 modes:\n - i: Set on/off invite-only mode\n - t: Set on/off the topic command\n - k: Set on/off the key recquierement to join the channel\n - o: Give or remove the operator role to a client\n - l: Set on/off the user limit\nUsage: /MODE [i/t/k/o/l]\r\n");
+		case 9:		// HELPBOT
+			return ("Helloooo, I am your helpbot! I will tell you how to use any commands on this server! If you want a list of all available command, just type /HELPBOT COMMANDS!\nUsage: /HELPBOT [Command_name]\r\n");
+		case 10:	// TOPIC
+			return ("The TOPIC command will be available only if you are operators on a channel. It is used to change the topic of a channel, only if the Topic mdoe is set on.\nUsage: /TOPIC [Topic]\r\n");
 		default:
 			return ("(NULL)\r\n");
 	}
@@ -232,13 +259,6 @@ std::string	Server::getHelperMessage(int c)
 
 void    Server::command_helpbot(std::string input, int fd)
 {
-	// Hey message / Ask wich commands the client need precision
-
-	// Wait for an answer from the Client {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "HELPBOT"} // "TOPIC", "MODE",
-
-	// Send a helpful commentary wich depends on each function client is asking about.
-	// Send an error if command is not recognize
-
 	std::string message;
 	size_t firstPos = input.find(' ');
 
@@ -329,7 +349,7 @@ void	Server::monitor()
 				x--;
 			}
 		}
-		this->renderUI();
+		// this->renderUI();
 	}
 	shutdownServer();
 }

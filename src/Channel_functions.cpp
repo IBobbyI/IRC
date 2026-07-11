@@ -92,10 +92,12 @@ std::string Server::getChannelMembers(std::string channel_name)
 	while (it != channel_list[channel_name].members.end())
 	{
 		name = _clientTab[*it].getNickname();
+		if(isOperator(channel_name,_clientTab[*it].getFd()))
+			list.append("@");
 		list.append(name);
 		it++;
 		if (it != channel_list[channel_name].members.end())
-			list.append(", ");
+			list.append(" ");
 	}
 	return (list);
 }
@@ -174,7 +176,7 @@ std::string Server::getChannelInfo(std::string name)
 	if(channel_list[name].has_key)
 		msg = "Password: Yes\r\n";
 	else
-			msg = "Password: No\r\n";
+		msg = "Password: No\r\n";
 	message = message + msg;
 
 	if(channel_list[name].topic_command)
@@ -206,6 +208,7 @@ void Server::removeClientFromChannel(int fd)
 
 void Server::check_empty_channel(int fd)
 {
+	(void)fd;
 	std::map<std::string, channel>::iterator it= channel_list.begin();
 
 	while (it != channel_list.end())
@@ -215,8 +218,7 @@ void Server::check_empty_channel(int fd)
 
     	if (current->second.members.empty())
     	{
-
-       		SendToClient(fd,"Channel '" +current->first+ "' is now empty and is removed from server channel.\r\n");
+       		// SendToClient(fd,"Channel '" +current->first+ "' is now empty and is removed from server channel.\r\n");
         	channel_list.erase(current);
     	}
 	}

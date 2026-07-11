@@ -77,7 +77,7 @@ std::string formatMessageFull(const std::string &text, const std::string &color,
 std::string formatStructuredMessage(MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color, bool useColor)
 {
 	std::ostringstream ss;
-	ss << "[" << timestamp() << "] ";
+	// ss << "[" << timestamp() << "] ";
 	switch (type)
 	{
 		case MT_SERVER:
@@ -116,8 +116,8 @@ std::string formatStructuredMessage(MessageType type, const std::string &sender,
 	ss << text;
 	std::string out = ss.str();
 	out = ensureCRLF(out);
-	if (useColor && !color.empty())
-		return colorize(color, out);
+	(void)color;
+	(void)useColor;
 	return (out);
 }
 
@@ -170,7 +170,7 @@ int	StringToInt(std::string s)
 	int res = 0;
 	int mult = 1;
 
-	if (!isNumbers(s))
+	if (!isNumbers(s) || i > 9)
 		return (-1);
 	while (i >= 0)
 	{
@@ -181,33 +181,43 @@ int	StringToInt(std::string s)
 	return (res);
 }
 
-// Make this readUsername only
 std::string	readInput(int fd)
 {
 	std::string	input;
 	char		buffer[1024];
 	int			n = recv(fd, buffer, sizeof(buffer), 0);
 
+	input.clear();
 	if (n > 0)
-	{
 		input.append(buffer, n);
-		// std::cout << "New user is " << input << std::endl;
-	}
-	else if (n == 0) //peer closed connection
+	else if (n == 0)
 		input.clear();
 	else
 	{
 		if (errno == EAGAIN || errno == EWOULDBLOCK)
-			{input.clear();} // no data available right now
-		else
-		{
-			write_msg("recv error");
-			input.clear();
-		}
+			{input.clear();}
 	}
 	if(input.size() == 1 && input[0] == '\n')
 		return ("(NULL)");
-	if (!input.empty() && (input[input.size() - 1] == '\n' || input[input.size() - 1] == '\r'))
-		input.erase(input.size() - 1);
+	if (!input.empty() && input[input.size() - 1] == '\n')
+		input.erase(input.size() - 2);
+	write_msg(input);
 	return(input);
+}
+
+std::string toString(int n)
+{
+    std::ostringstream oss;
+    oss << n;
+    return oss.str();
+}
+
+int toInt(std::string str)
+{
+	int n;
+	for(unsigned long i=0; i<str.size(); i++)
+		if(!isdigit(str[i]))
+			return(-1);
+	std::istringstream(str) >> n;
+    return n;
 }

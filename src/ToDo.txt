@@ -1,0 +1,12 @@
+Test functions  
+                LIST                
+                    - Already exists in Hexchat
+                    - Replace LIST By /INFO all ?           *
+                TOPIC               
+                    - [36m[00:42:55] Topic -> [irc] ::Topic [Coucou]
+                      [0m
+                      Got this output value when using Topic
+                    - Same issue when trying on an inexistant channel
+                    - Can't use Topic to just see the current Topic
+                
+ctrl+d working ?    

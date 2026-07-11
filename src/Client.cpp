@@ -7,6 +7,7 @@ Client::Client()
 	_wantsAnsi = true;
     _acces = PASS_;
 	_currentInput = EMPTY;
+    _nickName = "*";
 }
 
 Client::Client(int idx, int clientFd)
@@ -41,6 +42,16 @@ int	Client::getFd()
 int	Client::getIdx()
 {
 	return (_idx);
+}
+
+std::string	Client::getPass()
+{
+	return (_pass);
+}
+
+void	Client::setPass(std::string pass)
+{
+	_pass = pass;
 }
 
 std::string	Client::getUsername()
@@ -161,8 +172,8 @@ void	Client::setUsername(std::string origin)
 void	Client::connexionMessage()
 {
 
-    SendToSelf(":: Accessing the server ::\r\n\n");
-    SendToSelf("To fully connect use 'PASS' to enter password.\r\n >");
+    // SendToSelf(":: Accessing the server ::\r\n\n");
+    SendToSelf("use '/PASS' to enter password.\r\n >");
 }
 
 void	Client::appendOut(const std::string &s)
