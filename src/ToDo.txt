@@ -1,18 +1,12 @@
 Test functions  
                 LIST                
-                    - Already exists in Hexchat, delete ?   
+                    - Already exists in Hexchat
                     - Replace LIST By /INFO all ?           *
-                INVITE              
-                    - Correct uses  *
-                    - Bug test      *
-                    - Does not work exactly like Hexchat
                 TOPIC               
                     - [36m[00:42:55] Topic -> [irc] ::Topic [Coucou]
                       [0m
                       Got this output value when using Topic
                     - Same issue when trying on an inexistant channel
                     - Can't use Topic to just see the current Topic
-                LEAVE               
-                    - replace leave with part to work like hexchat
                 
 ctrl+d working ?    

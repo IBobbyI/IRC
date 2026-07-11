@@ -198,7 +198,6 @@ void	Server::changeNickname(int fd, std::string name)
 	}
 }
 
-
 void	Server::SendListClient(int fd)
 {
 	std::string	message = "Client list: -------------\r\n";
@@ -223,6 +222,7 @@ std::string Server::getClientInfo(int fd)
 
 // ----------------------------------------------------------------------------------------------------------
 
+// Add Helper for PART
 std::string	Server::getHelperMessage(int c)
 {
 
@@ -259,13 +259,6 @@ std::string	Server::getHelperMessage(int c)
 
 void    Server::command_helpbot(std::string input, int fd)
 {
-	// Hey message / Ask wich commands the client need precision
-
-	// Wait for an answer from the Client {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "HELPBOT"} // "TOPIC", "MODE",
-
-	// Send a helpful commentary wich depends on each function client is asking about.
-	// Send an error if command is not recognize
-
 	std::string message;
 	size_t firstPos = input.find(' ');
 
@@ -403,31 +396,4 @@ void	Server::handle_sigint(int sig)
 {
 	(void)sig;
 	_server_sigint = 1;
-}
-
-void	Server::replyMessage(int fd, int seq, Client client, std::string channel)
-{
-	std::string msg;
-
-	if(seq == 001)
-		msg = "Welcome to the Internet Relay Network "+client.getNickname()+"!"+client.getUsername()+"@ircserver\r\n";
-	else if(seq == 002)
-		msg = "Your host is ircserver, running version 1.0\r\n";
-	else if (seq == 331)
-		msg = ":ircserver 331 "+client.getNickname()+" #"+channel+" :no topic is set\r\n";
-	else if (seq == 332)
-		msg = ":ircserver 332 "+client.getNickname()+" #"+channel+" :"+channel_list[channel].topic+"\r\n";
-	else if(seq == 353)
-		msg =  ":ircserver 353 "+client.getNickname()+" = #"+channel+" :"+getChannelMembers(channel)+"\r\n";
-	else if (seq == 366)
-		msg = ":ircserver 366 "+client.getNickname()+" #"+channel+" :End of /NAMES list.\r\n";
-	else if(475)
-		msg = ":ircserver 475 "+client.getNickname()+" #"+channel+" :Cannot join channel (+k) - bad key\r\n";
-	else if(seq == 473)
-		msg = ":ircserver 473 "+client.getNickname()+" #"+channel+" :Cannot join channel (+i)\r\n";
-	else if(433)
-		msg = "ircserver 433 "+client.getNickname()+" "+channel+" :Nickname is already in use\r\n";
-	else if(432)
-		msg = "ircserver 432 "+client.getNickname()+" "+channel+" :Erroneous nickname\r\n";
-	SendToClient(fd, msg);
 }

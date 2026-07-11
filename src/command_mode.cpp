@@ -1,40 +1,103 @@
 #include "Server.hpp"
 
-bool Server::checkModes(int fd, size_t pos3, std::string input, std::string channel, std::string opt)
-{
-	if(channel_list.find(channel) == channel_list.end())
-	{
-		SendFormattedToClient(fd,MT_ERROR, "", "", "Channel ["+channel+"] doesn't exist.\r\n", RED);
-		return (false);
-	}
-	if(opt.size() != 2)
-	{
-		SendFormattedToClient(fd,MT_INFO,"","", "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]\r\n", GREEN);
-		return (false);
-	}
+// OLD CHECKMODES
+// bool Server::checkModes(int fd, size_t pos3, std::string input, std::string channel, std::string opt)
+// {
+// 	if(channel_list.find(channel) == channel_list.end())
+// 	{
+// 		SendFormattedToClient(fd,MT_ERROR, "", "", "Channel ["+channel+"] doesn't exist.\r\n", RED);
+// 		return (false);
+// 	}
+// 	if(opt.size() != 2)
+// 	{
+// 		SendFormattedToClient(fd,MT_INFO,"","", "Usage: /MODE [channel_name] [options: (+/-) i, t, k, o, l | help]\r\n", GREEN);
+// 		return (false);
+// 	}
 
-	char sign = opt[0];
-	std::string opt_list = "itkol";
-	if ((sign != '+' && sign != '-') || (opt_list.find(opt[1]) == std::string::npos))
-	{
-		SendFormattedToClient(fd, MT_ERROR, "", "","Wrong command option!\r\n", RED);
-		return false;
-	}
-	if((opt[1] == 'k' || opt[1] == 'o') && (pos3 == std::string::npos || pos3 >= input.size()))
-	{
-		SendFormattedToClient(fd,MT_ERROR, "", "", "You must precise value for option!\r\n", RED);
-		return false;
-	}
-	if ((sign == '+') && opt[1] == 'l' && (pos3 == std::string::npos || pos3 >= input.size()))
-	{
-		SendFormattedToClient(fd, MT_ERROR, "", "", "You must precise value for user limits!\r\n", RED);
-		return false;
-	}
+// 	char sign = opt[0];
+// 	std::string opt_list = "itkol";
+// 	if ((sign != '+' && sign != '-') || (opt_list.find(opt[1]) == std::string::npos))
+// 	{
+// 		SendFormattedToClient(fd, MT_ERROR, "", "","Wrong command option!\r\n", RED);
+// 		return false;
+// 	}
+// 	if((opt[1] == 'k' || opt[1] == 'o') && (pos3 == std::string::npos || pos3 >= input.size()))
+// 	{
+// 		SendFormattedToClient(fd,MT_ERROR, "", "", "You must precise value for option!\r\n", RED);
+// 		return false;
+// 	}
+// 	if ((sign == '+') && opt[1] == 'l' && (pos3 == std::string::npos || pos3 >= input.size()))
+// 	{
+// 		SendFormattedToClient(fd, MT_ERROR, "", "", "You must precise value for user limits!\r\n", RED);
+// 		return false;
+// 	}
+// 	return true;
+// }
+
+bool Server::checkModes(int fd, std::string arg, std::string channel, std::string key)
+{
+	std::string key_list = "iotkl";
+
+	if(channel_list.find(channel) == channel_list.end())
+		return(replyIRC(fd, ERR_NOSUCHCHANNEL, "#"+channel, ERR_NOSUCHCHANNEL_MSG));
+	if(key[0] != '+' && key[0] != '-')
+		return(replyIRC(fd, ERR_UNKNOWNMODE, key, ERR_UNKNOWNMODE_MSG));
+	if(key_list.find(key[1]) == std::string::npos)
+		return(replyIRC(fd, ERR_UNKNOWNMODE, key, ERR_UNKNOWNMODE_MSG));
+	if(isMember(channel, fd) == false)
+		return(replyIRC(fd, ERR_NOTONCHANNEL, "#"+channel, ERR_NOTONCHANNEL_MSG));
+	if(isOperator(channel, fd) == false)
+		return(replyIRC(fd, ERR_CHANOPRIVSNEEDED, "#"+channel, ERR_CHANOPRIVSNEEDED_MSG));
+	if((key[1] == 'k' || key[1] == 'o') && (arg.empty()))
+		return(replyIRC(fd, ERR_NEEDMOREPARAMS, key, ERR_NEEDMOREPARAMS_MSG));
+	if ((key[0] == '+') && key[1] == 'l' && (arg.empty()))
+		return(replyIRC(fd, ERR_NEEDMOREPARAMS, key, ERR_NEEDMOREPARAMS_MSG));
 	return true;
 }
 
+// OLD SELECTMODE
+// void Server::selectMode(int fd, size_t pos3, std::string input, std::string channel, std::string opt)
+// {
+// 	char c = opt[1];
 
-void Server::selectMode(int fd, size_t pos3, std::string input, std::string channel, std::string opt)
+// 	switch (c)
+// 	{
+// 		case 'o':
+// 		{
+// 			std::string name = input.substr(pos3+1);
+// 			setOperator(fd, channel, name, opt);
+// 			break;
+// 		}
+// 		case 'i':
+// 		{
+// 			setInvite(fd, channel, opt);
+// 			break;
+// 		}
+// 		case 't':
+// 		{
+// 			setTopic(fd, channel, opt);
+// 			break;
+// 		}
+// 		case 'k':
+// 		{
+// 			std::string pass = input.substr(pos3+1);
+// 			setPassword(fd, pass, channel, opt);
+// 			break;
+// 		}	
+// 		case 'l': 
+// 		{
+// 			std::string n = "0";
+// 			if (pos3 != std::string::npos)
+// 				n = input.substr(pos3+1);
+// 			limitUser(fd, n, channel, opt);
+// 			break;
+// 		}
+// 		default:
+// 			break;
+// 	}	
+// }
+
+void Server::selectMode(int fd,std::string arg , std::string channel, std::string opt)
 {
 	char c = opt[1];
 
@@ -42,8 +105,7 @@ void Server::selectMode(int fd, size_t pos3, std::string input, std::string chan
 	{
 		case 'o':
 		{
-			std::string name = input.substr(pos3+1);
-			setOperator(fd, channel, name, opt);
+			setOperator(fd, channel, opt, arg);
 			break;
 		}
 		case 'i':
@@ -58,57 +120,98 @@ void Server::selectMode(int fd, size_t pos3, std::string input, std::string chan
 		}
 		case 'k':
 		{
-			std::string pass = input.substr(pos3+1);
-			setPassword(fd, pass, channel, opt);
+			setPassword(fd, arg, channel, opt);
 			break;
 		}	
 		case 'l': 
 		{
-			std::string n = "0";
-			if (pos3 != std::string::npos)
-				n = input.substr(pos3+1);
-			limitUser(fd, n, channel, opt);
+			if(arg.empty())
+				arg = "0";
+			limitUser(fd, arg, channel, opt);
 			break;
 		}
 		default:
+			replyIRC(fd, ERR_UNKNOWNMODE, opt, ERR_UNKNOWNMODE_MSG);
 			break;
 	}	
 }
 
+// OLD MODE
+// void    Server::command_mode(std::string input, int fd)
+// {
+// 	size_t pos1, pos2, pos3;
+// 	std::string channel_name, opt, temp;
+
+// 	pos1 = input.find(' ');
+// 	pos2 = input.find(' ', pos1+1);
+// 	pos3 = input.find(' ', pos2+1);
+// 	if(pos2 == std::string::npos || pos2+1 >= input.size())
+// 	{
+// 		// replyMessage(fd, 353, _clientTab[fd], channel_name, "");
+// 		return;
+// 	}
+// 	temp = input.substr(pos1+1, pos2-pos1-1);
+// 	if (temp.find('#') != std::string::npos)
+// 		channel_name = input.substr(pos1+2, pos2-pos1-2);
+// 	else
+// 		channel_name = input.substr(pos1+1, pos2-pos1-1);
+// 	if(!isOperator(channel_name, fd))
+// 	{
+// 		SendFormattedToClient(fd, MT_ERROR, "", "", "Only channel operator can use 'MODE' command!\r\n", RED);
+// 		return;
+// 	}
+// 	if( pos3 == std::string::npos)
+// 		opt = input.substr(pos2+1);
+// 	else
+// 		opt = input.substr(pos2+1, pos3-pos2-1);
+
+// 	if (opt == "help")
+// 		commande_mode_help(fd);
+// 	else if (!checkModes(fd, pos3, input, channel_name, opt))
+// 		return;
+// 	else
+// 		selectMode(fd, pos3,input, channel_name, opt);
+// }
+
 void    Server::command_mode(std::string input, int fd)
 {
-	size_t pos1, pos2, pos3;
-	std::string channel_name, opt, temp;
+	size_t channel_pos, key_pos, arg_pos;
+	std::string channel_name, opt, key, arg, temp;
 
-	pos1 = input.find(' ');
-	pos2 = input.find(' ', pos1+1);
-	pos3 = input.find(' ', pos2+1);
-	if(pos2 == std::string::npos || pos2+1 >= input.size())
-	{
-		// replyMessage(fd, 353, _clientTab[fd], channel_name, "");
+	channel_pos = input.find('#');
+	if(channel_pos == std::string::npos)
+		channel_pos = input.find(' ');
+	if(channel_pos == std::string::npos)
 		return;
-	}
-	temp = input.substr(pos1+1, pos2-pos1-1);
+
+	key_pos = input.find(' ', channel_pos+1);
+	if(key_pos == std::string::npos)
+		return;
+
+	temp = input.substr(channel_pos+1, key_pos-channel_pos-1);
 	if (temp.find('#') != std::string::npos)
-		channel_name = input.substr(pos1+2, pos2-pos1-2);
+		channel_name = input.substr(channel_pos+2, key_pos-channel_pos-2);
 	else
-		channel_name = input.substr(pos1+1, pos2-pos1-1);
-	if(!isOperator(channel_name, fd))
-	{
-		SendFormattedToClient(fd, MT_ERROR, "", "", "Only channel operator can use 'MODE' command!\r\n", RED);
-		return;
-	}
-	if( pos3 == std::string::npos)
-		opt = input.substr(pos2+1);
-	else
-		opt = input.substr(pos2+1, pos3-pos2-1);
+		channel_name = input.substr(channel_pos+1, key_pos-channel_pos-1);
 
-	if (opt == "help")
-		commande_mode_help(fd);
-	else if (!checkModes(fd, pos3, input, channel_name, opt))
-		return;
+	arg_pos = input.find(' ', key_pos+1);
+	if(arg_pos != std::string::npos)
+	{
+		key = input.substr(key_pos+1, arg_pos-key_pos-1);
+		arg = input.substr(arg_pos+1);
+	}
 	else
-		selectMode(fd, pos3,input, channel_name, opt);
+		key = input.substr(key_pos+1);
+		
+	write_msg("value: channel:["+channel_name+"] key:["+key+"] args:["+arg+"]\r\n");
+
+	if(key == "MODE")
+		return;
+	if (key == "help")
+		commande_mode_help(fd);
+	else if (checkModes(fd, arg, channel_name, key))
+		selectMode(fd, arg, channel_name, key);
+	write_msg("end of function ");
 }
 
 void Server::commande_mode_help(int fd)
@@ -126,113 +229,184 @@ void Server::commande_mode_help(int fd)
 	SendToClient(fd, "/MODE [channel_name] +t : only operator can change topic\n");
 	SendToClient(fd, "/MODE [channel_name] -t : everyone can change topic\n\r\n");
 }
+// OLD LIMIT
+// void Server::limitUser(int fd, std::string str, std::string name, std::string opt)
+// {
+// 	if(opt[0] == '+')
+// 	{
+// 		int n = StringToInt(str);
+// 		if (n <= 0)
+// 		{
+// 			SendFormattedToClient(fd, MT_ERROR, "", "", "You must give a positiv numeric value for user limits!\r\n", RED);
+// 			return;
+// 		}
+// 		int	size = channel_list[name].members.size();
+// 		if (n < size)
+// 		{
+// 			SendFormattedToClient(fd, MT_ERROR, "", "", "Can't set a limit lower than the current number of member!\r\n", RED);
+// 			return;
+// 		}
+// 		channel_list[name].user_limit = n;
+// 		channel_list[name].has_limit = true;
+// 		SendFormattedToClient(fd, MT_SERVER, "","", "Channel is now limited to '"+str+"' user!\r\n", MAGENTA);
+// 	}
+// 	else if (opt[0] == '-')
+// 	{
+// 		channel_list[name].has_limit = false;
+// 		SendFormattedToClient(fd,MT_SERVER, "", "", "User limits is now off!\r\n", MAGENTA);
+// 	}	
+// }
 
 void Server::limitUser(int fd, std::string str, std::string name, std::string opt)
 {
 	if(opt[0] == '+')
 	{
 		int n = StringToInt(str);
-		if (n <= 0)
-		{
-			SendFormattedToClient(fd, MT_ERROR, "", "", "You must give a positiv numeric value for user limits!\r\n", RED);
-			return;
-		}
 		int	size = channel_list[name].members.size();
-		if (n < size)
-		{
-			SendFormattedToClient(fd, MT_ERROR, "", "", "Can't set a limit lower than the current number of member!\r\n", RED);
+		if (n <= 0 || n < size)
 			return;
-		}
-		channel_list[name].user_limit = n;
 		channel_list[name].has_limit = true;
-		SendFormattedToClient(fd, MT_SERVER, "","", "Channel is now limited to '"+str+"' user!\r\n", MAGENTA);
+		channel_list[name].user_limit = n;
 	}
 	else if (opt[0] == '-')
-	{
 		channel_list[name].has_limit = false;
-		SendFormattedToClient(fd,MT_SERVER, "", "", "User limits is now off!\r\n", MAGENTA);
-	}	
+	SendToClient(fd, modeMsg(fd, name, opt, str));
+	hexchat_sendToChannel(fd, name, "MODE", opt+" "+str);
 }
+
+// void Server::setPassword(int fd, std::string pass, std::string name, std::string opt)
+// {
+// 	if(opt[0] == '+')
+// 	{
+// 		channel_list[name].has_key = true;
+// 		channel_list[name].key = pass;
+// 		SendFormattedToClient(fd,MT_SERVER, "", "", "Channel password active! ["+pass+"]\r\n", MAGENTA);
+// 	}
+// 	else if (opt[0] == '-')
+// 	{
+// 		if(!channel_list[name].has_key)
+// 			SendFormattedToClient(fd, MT_ERROR, "", "", "Channel is not password protected.\r\n", RED);
+// 		else
+// 		{
+// 			if(pass != channel_list[name].key)
+// 				return(SendFormattedToClient(fd,MT_ERROR,"", "", "Wrong password. Can't remove password protection.\r\n", RED));
+// 			channel_list[name].has_key = false;
+// 			channel_list[name].key = "";
+// 			SendFormattedToClient(fd, MT_SERVER, "", "","Channel password protection deactivated.\r\n", MAGENTA);
+// 		}	
+// 	}	
+// }
 
 void Server::setPassword(int fd, std::string pass, std::string name, std::string opt)
 {
-	write_msg("setting pass for channel\n");
 	if(opt[0] == '+')
 	{
 		channel_list[name].has_key = true;
 		channel_list[name].key = pass;
-		SendFormattedToClient(fd,MT_SERVER, "", "", "Channel password active! ["+pass+"]\r\n", MAGENTA);
 	}
 	else if (opt[0] == '-')
 	{
 		if(!channel_list[name].has_key)
-			SendFormattedToClient(fd, MT_ERROR, "", "", "Channel is not password protected.\r\n", RED);
-		else
+			return;
 		{
 			if(pass != channel_list[name].key)
-				return(SendFormattedToClient(fd,MT_ERROR,"", "", "Wrong password. Can't remove password protection.\r\n", RED));
+				return;
 			channel_list[name].has_key = false;
 			channel_list[name].key = "";
-			SendFormattedToClient(fd, MT_SERVER, "", "","Channel password protection deactivated.\r\n", MAGENTA);
 		}	
 	}	
+	SendToClient(fd, modeMsg(fd, name, opt, pass));
+	hexchat_sendToChannel(fd, name, "MODE", opt+" "+pass);
 }
 
 void Server::setInvite(int fd, std::string name, std::string opt)
 {
 	if(opt[0] == '+')
-	{
 		channel_list[name].inv_only = true;
-		SendFormattedToClient(fd,MT_SERVER, "","", "Channel is now invite only!\r\n", MAGENTA);
-	}
 	else if (opt[0] == '-')
-	{
 		channel_list[name].inv_only = false;
-		SendFormattedToClient(fd, MT_SERVER, "", "", "Channel is open to all.\r\n", MAGENTA);
-	}	
+	SendToClient(fd, modeMsg(fd, name, opt, ""));
+	hexchat_sendToChannel(fd, name, "MODE", opt);
 }
 
-void Server::setOperator(int fd,std::string channel, std::string name, std::string opt)
+// OLD OPERATOR
+// void Server::setOperator(int fd,std::string channel, std::string name, std::string opt)
+// {
+// 	int fdToAdd = isClient(name);
+// 	if(fdToAdd == -1)
+// 	{
+// 		SendFormattedToClient(fd, MT_ERROR, "", "", "'"+name+"' is not a client.\r\n", RED);
+// 		return;
+// 	}
+
+// 	if(opt[0] == '+')
+// 	{
+// 		if (isOperator(channel, fdToAdd))
+// 		{
+// 			SendFormattedToClient(fd, MT_WARN, "", "", "'"+name+"' is already an operator for ["+channel+"].\r\n", YELLOW);
+// 			return;
+// 		}
+// 		else if (!isMember(channel, fdToAdd))
+// 		{
+// 			SendFormattedToClient(fd, MT_WARN, "", "", "'"+name+"' is not in ["+channel+"].\r\n", YELLOW);
+// 			return;
+// 		}
+// 		channel_list[channel].operators.insert(fdToAdd);
+// 		SendFormattedToClient(fd, MT_SERVER, "", "", "'"+name+"' is now an operator for ["+channel+"]\r\n", MAGENTA);
+// 		SendFormattedToClient(fdToAdd,MT_SERVER, "", "", "You are now an operator for ["+channel+"]\r\n", MAGENTA);
+// 	}
+// 	else if (opt[0] == '-')
+// 	{
+// 		if (!isOperator(channel, fdToAdd))
+// 		{
+// 			SendFormattedToClient(fd,MT_ERROR, "", "",  "'"+name+"' is not an operator for ["+channel+"]\r\n", RED);
+// 			return;
+// 		}
+// 		else if (!isMember(channel, fdToAdd))
+// 		{
+// 			SendFormattedToClient(fd, MT_WARN, "", "", "'"+name+"' is not in ["+channel+"].\r\n", YELLOW);
+// 			return;
+// 		}
+// 		channel_list[channel].operators.erase(fdToAdd);
+// 		SendFormattedToClient(fd, MT_SERVER, "", "", "'"+name+"' has been removed from operators for ["+channel+"]\r\n", MAGENTA);
+// 		SendFormattedToClient(fdToAdd,MT_SERVER, "", "",  "You have been removed as operator for ["+channel+"]\r\n",MAGENTA);
+// 	}	
+// }
+
+void Server::setOperator(int fd,std::string channel, std::string opt, std::string arg)
 {
-	int fdToAdd = isClient(name);
+	int fdToAdd = isClient(arg);
 	if(fdToAdd == -1)
 	{
-		SendFormattedToClient(fd, MT_ERROR, "", "", "'"+name+"' is not a client.\r\n", RED);
+		replyIRC(fd, ERR_USERNOTINCHANNEL, arg, ERR_USERNOTINCHANNEL_MSG);
 		return;
 	}
 
 	if(opt[0] == '+')
 	{
 		if (isOperator(channel, fdToAdd))
-		{
-			SendFormattedToClient(fd, MT_WARN, "", "", "'"+name+"' is already an operator for ["+channel+"].\r\n", YELLOW);
 			return;
-		}
 		else if (!isMember(channel, fdToAdd))
 		{
-			SendFormattedToClient(fd, MT_WARN, "", "", "'"+name+"' is not in ["+channel+"].\r\n", YELLOW);
+			replyIRC(fd, ERR_USERNOTINCHANNEL, arg, ERR_USERNOTINCHANNEL_MSG);
 			return;
 		}
 		channel_list[channel].operators.insert(fdToAdd);
-		SendFormattedToClient(fd, MT_SERVER, "", "", "'"+name+"' is now an operator for ["+channel+"]\r\n", MAGENTA);
-		SendFormattedToClient(fdToAdd,MT_SERVER, "", "", "You are now an operator for ["+channel+"]\r\n", MAGENTA);
+		
 	}
 	else if (opt[0] == '-')
 	{
 		if (!isOperator(channel, fdToAdd))
-		{
-			SendFormattedToClient(fd,MT_ERROR, "", "",  "'"+name+"' is not an operator for ["+channel+"]\r\n", RED);
 			return;
-		}
 		else if (!isMember(channel, fdToAdd))
 		{
-			SendFormattedToClient(fd, MT_WARN, "", "", "'"+name+"' is not in ["+channel+"].\r\n", YELLOW);
+			replyIRC(fd, ERR_USERNOTINCHANNEL, arg, ERR_USERNOTINCHANNEL_MSG);
 			return;
 		}
 		channel_list[channel].operators.erase(fdToAdd);
-		SendFormattedToClient(fd, MT_SERVER, "", "", "'"+name+"' has been removed from operators for ["+channel+"]\r\n", MAGENTA);
-		SendFormattedToClient(fdToAdd,MT_SERVER, "", "",  "You have been removed as operator for ["+channel+"]\r\n",MAGENTA);
-	}	
+	}
+	SendToClient(fd, modeMsg(fd, channel, opt, arg));
+	hexchat_sendToChannel(fd, channel, "MODE", opt+" "+arg);
 }
 
 void Server::setTopic(int fd, std::string name, std::string opt)
@@ -249,4 +423,22 @@ void Server::setTopic(int fd, std::string name, std::string opt)
 	}	
 }
 
+std::string Server::getModeChannel(std::string channel_name)
+{
+	std::string mode, arg;
 
+	mode = "+nt";
+	if(channel_list[channel_name].inv_only)
+		mode+="i";
+	if(channel_list[channel_name].has_key)
+	{
+		mode+="k";
+		arg+= " "+channel_list[channel_name].key;
+	}
+	if(channel_list[channel_name].has_limit)
+	{
+		mode+="l";
+		arg+= " "+toString(channel_list[channel_name].user_limit);
+	}
+	return(mode+arg);
+}

@@ -42,6 +42,7 @@ int         StringToInt(std::string s);
 std::string	readInput(int fd);
 
 std::string toString(int n);
+int toInt(std::string str);
 
 // Color / TUI helpers (C++98-safe)
 std::string	colorize(const std::string &color, const std::string &text);

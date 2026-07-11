@@ -21,8 +21,6 @@ std::string	Server::readMessage(int fd)
 
 	input = readInput(fd);
 	checkCommands(input, fd);
-	// if (checkCommands(input, fd))
-	// 	displayMessage(fd, input);
 	return (input);
 }
 
@@ -71,10 +69,10 @@ void Server::setHexchatInfos(std::string input, int fd)
 		size_t pos2= pass.find('\n');
 		if (pos2 < input.size())
 			pass = input.substr(pos, pos2-1);
-		if(pass != _password)	// if (checkCommands(input, fd))
-	// 	displayMessage(fd, input);
+		if(pass != _password)
 		{
-			SendToClient(fd, "Wrong passWord !\r\n");
+			// SendToClient(fd, "Wrong passWord !\r\n");
+			replyIRC(fd, ERR_PASSWDMISMATCH, pass, ERR_PASSWDMISMATCH_MSG);
 		}
 		else
 		{
@@ -85,8 +83,10 @@ void Server::setHexchatInfos(std::string input, int fd)
 		if(!client.getUsername().empty() && !client.getNickname().empty() && !client.getPass().empty())
 		{
 			client.setAcces(Client::ALL_);
-			replyMessage(fd, 001, client, "");
-			replyMessage(fd, 002, client, "");
+			replyIRC(fd, 001, ":Welcome to the localhost Network,", client.getNickname()+"\r\n");
+			// replyMessage(fd, 001, client, "");
+			replyIRC(fd, 002, ":Your host is ircserver,", "running version 1.0\r\n");
+			// replyMessage(fd, 002, client, "");
 		}
 	}
 	if(client.getPass().empty())
