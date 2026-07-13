@@ -36,13 +36,12 @@
 
 void		error_msg(const char* str);
 void		write_msg(std::string str);
-std::string IntToString(int n);
 bool        isNumbers(std::string s);
 int         StringToInt(std::string s);
-std::string	readInput(int fd);
-
+int 		toInt(std::string str);
+std::string erase_empty_end(std::string input);
 std::string toString(int n);
-int toInt(std::string str);
+std::string	readInput(int fd);
 
 // Color / TUI helpers (C++98-safe)
 std::string	colorize(const std::string &color, const std::string &text);

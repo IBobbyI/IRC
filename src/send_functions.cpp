@@ -271,15 +271,6 @@ void Server::create_channel_reply(int fd, std::string channel_name)
 	replyIRC(fd, RPL_CHANNELMODEIS, "#"+channel_name, getModeChannel(channel_name)+"\r\n");
 }
 
-// OLD
-// void Server::join_channel_reply(int fd, std::string channel_name, Client client)
-// {
-// 	std::string message;
-
-// 	message = create_channel_reply(fd, channel_name, client);
-// 	hexchat_channel_join(fd, channel_name, message);
-// }
-
 void Server::join_channel_reply(int fd, std::string channel_name)
 {
 	std::string topic = channel_list[channel_name].topic;

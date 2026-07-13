@@ -135,21 +135,6 @@ std::string ensureCRLF(const std::string &s)
 	return (s + "\r\n");
 }
 
-std::string	IntToString(int n)
-{
-	std::string	res = "";
-	int			temp;
-	int			value = n;
-
-	while (value > 0)
-	{
-		temp = value % 10;
-		res.insert(res.begin(), ('0' + temp));
-		value = value / 10;
-	}
-	return (res);
-}
-
 bool	isNumbers(std::string s)
 {
 	size_t	i = 0;
@@ -220,4 +205,17 @@ int toInt(std::string str)
 			return(-1);
 	std::istringstream(str) >> n;
     return n;
+}
+
+std::string	erase_empty_end(std::string input)
+{
+	int n = input.size()-1;
+	std::string copy = input;
+
+	while(copy[n] == ' ')
+	{
+		copy.erase(n);
+		n--;
+	}
+	return copy;
 }
