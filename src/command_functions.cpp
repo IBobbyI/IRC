@@ -417,11 +417,11 @@ void    Server::command_topic(std::string input, int fd)
 	
 	if(channel_name.empty())
 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/TOPIC", ERR_NEEDMOREPARAMS_MSG);
-	if(channel_list.find(channel_name) == channel_list.end())
+	else if(channel_list.find(channel_name) == channel_list.end())
 		replyIRC(fd, ERR_NOSUCHCHANNEL, "#"+channel_name, ERR_NOSUCHCHANNEL_MSG);
-	if(isMember(channel_name, fd) == false)
+	else if(isMember(channel_name, fd) == false)
 		replyIRC(fd, ERR_NOTONCHANNEL, "#"+channel_name, ERR_NOTONCHANNEL_MSG);
-
+	else{
 	if(new_topic.empty())
 	{
 		topic = channel_list[channel_name].topic;
@@ -441,7 +441,7 @@ void    Server::command_topic(std::string input, int fd)
 
 	channel_list[channel_name].topic = new_topic;
 	SendToClient(fd, nickFormatMsg(fd)+"TOPIC #"+channel_name+" :"+new_topic+"\r\n");
-	hexchat_sendToChannel(fd, channel_name, "TOPIC", new_topic);
+	hexchat_sendToChannel(fd, channel_name, "TOPIC", new_topic);}
 }
 
 void	Server::command_part(std::string input, int fd)
