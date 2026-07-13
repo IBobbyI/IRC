@@ -21,8 +21,6 @@ std::string	Server::readMessage(int fd)
 
 	input = readInput(fd);
 	checkCommands(input, fd);
-	// if (checkCommands(input, fd))
-	// 	displayMessage(fd, input);
 	return (input);
 }
 
@@ -73,8 +71,8 @@ void Server::setHexchatInfos(std::string input, int fd)
 			pass = input.substr(pos, pos2-1);
 		if(pass != _password)
 		{
+			// SendToClient(fd, "Wrong passWord !\r\n");
 			replyIRC(fd, ERR_PASSWDMISMATCH, pass, ERR_PASSWDMISMATCH_MSG);
-			command_quit("", fd);
 		}
 		else
 		{
@@ -90,10 +88,8 @@ void Server::setHexchatInfos(std::string input, int fd)
 			replyIRC(fd, 002, ":Your host is ircserver,", "running version 1.0\r\n");
 			// replyMessage(fd, 002, client, "");
 		}
-		else
-			SendToClient(fd, "Use '/PASS' to add password before joining channel\r\n");
 	}
-	// if(client.getPass().empty())
-		// SendToClient(fd, "Use '/PASS' to add password before joining channel\r\n");
+	if(client.getPass().empty())
+		SendToClient(fd, "Use '/PASS' to add password before joining channel\r\n");
 }
 

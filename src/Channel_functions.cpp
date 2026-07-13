@@ -176,7 +176,7 @@ std::string Server::getChannelInfo(std::string name)
 	if(channel_list[name].has_key)
 		msg = "Password: Yes\r\n";
 	else
-			msg = "Password: No\r\n";
+		msg = "Password: No\r\n";
 	message = message + msg;
 
 	if(channel_list[name].topic_command)

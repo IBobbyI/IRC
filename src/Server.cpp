@@ -198,7 +198,6 @@ void	Server::changeNickname(int fd, std::string name)
 	}
 }
 
-
 void	Server::SendListClient(int fd)
 {
 	std::string	message = "Client list: -------------\r\n";
@@ -223,6 +222,7 @@ std::string Server::getClientInfo(int fd)
 
 // ----------------------------------------------------------------------------------------------------------
 
+// Add Helper for PART
 std::string	Server::getHelperMessage(int c)
 {
 
@@ -259,13 +259,6 @@ std::string	Server::getHelperMessage(int c)
 
 void    Server::command_helpbot(std::string input, int fd)
 {
-	// Hey message / Ask wich commands the client need precision
-
-	// Wait for an answer from the Client {"JOIN", "MSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "HELPBOT"} // "TOPIC", "MODE",
-
-	// Send a helpful commentary wich depends on each function client is asking about.
-	// Send an error if command is not recognize
-
 	std::string message;
 	size_t firstPos = input.find(' ');
 
@@ -404,4 +397,3 @@ void	Server::handle_sigint(int sig)
 	(void)sig;
 	_server_sigint = 1;
 }
-

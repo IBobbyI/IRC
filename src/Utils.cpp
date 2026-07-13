@@ -116,8 +116,6 @@ std::string formatStructuredMessage(MessageType type, const std::string &sender,
 	ss << text;
 	std::string out = ss.str();
 	out = ensureCRLF(out);
-	// if (useColor && !color.empty())
-	// 	return colorize(color, out);
 	(void)color;
 	(void)useColor;
 	return (out);
@@ -172,7 +170,7 @@ int	StringToInt(std::string s)
 	int res = 0;
 	int mult = 1;
 
-	if (!isNumbers(s))
+	if (!isNumbers(s) || i > 9)
 		return (-1);
 	while (i >= 0)
 	{
@@ -197,12 +195,7 @@ std::string	readInput(int fd)
 	else
 	{
 		if (errno == EAGAIN || errno == EWOULDBLOCK)
-			{input.clear();} // no data available right now
-		// else
-		// {
-		// 	write_msg("recv error");
-		// 	input.clear();
-		// }
+			{input.clear();}
 	}
 	if(input.size() == 1 && input[0] == '\n')
 		return ("(NULL)");
@@ -228,5 +221,3 @@ int toInt(std::string str)
 	std::istringstream(str) >> n;
     return n;
 }
-
-

@@ -15,8 +15,6 @@
 #define RPL_ENDOFINVITELIST 347
 #define RPL_WHOREPLY 352
 
-
-
 #define RPL_ENDOFWHO 315
 #define RPL_ENDOFWHO_MSG ":End of WHO list\r\n"
 #define RPL_NOTOPIC 331
@@ -32,7 +30,7 @@
 #define ERR_NICKNAMEINUSE 433
 #define ERR_NICKNAMEINUSE_MSG ":Nickname is already in use\r\n"
 #define ERR_USERNOTINCHANNEL 441
-#define ERR_USERNOTINCHANNEL_MSG ":User isn't ont the channel\r\n"
+#define ERR_USERNOTINCHANNEL_MSG ":User isn't on the channel\r\n"
 #define ERR_NOTONCHANNEL 442
 #define ERR_NOTONCHANNEL_MSG ":You're not on that channel\r\n"
 #define ERR_USERONCHANNEL 443
@@ -53,7 +51,6 @@
 #define ERR_BADCHANNELKEY_MSG ":Cannot join channel (+k)\r\n"
 #define ERR_CHANOPRIVSNEEDED 482
 #define ERR_CHANOPRIVSNEEDED_MSG ":You're not channel operator\r\n"
-
 
 struct channel
 {
@@ -91,11 +88,17 @@ class Server
 		void	hexchat_channel_msg(int senderfd, std::string channel, std::string msg);
 		void	hexchat_channel_join(int senderfd, std::string channel);
 		void	hexchat_channel_kick(int senderfd, std::string channel_name, std::string target_name, std::string reason);
+		void	hexchat_channel_part(int fd, std::string channel_name, std::string reason);
+		// New
 		void	hexchat_sendToChannel(int senderfd, std::string channel_name, std::string key, std::string msg);
+		// New
 		void	join_channel_reply(int fd, std::string channel_name);
-		// void	replyMessage(int fd, int seq, Client  client, std::string channel);
 		void	create_channel_reply(int fd, std::string channel_name);
+		// New
 		bool	replyIRC(int fd, int num,std::string param, std::string msg);
+		// New
+
+		// void	command_who(std::string input, int fd, std::string channel_name);
 
 		void	newChannel(std::string name, int fd);
 		void	SendToClient(int fd, const std::string &message);
@@ -109,6 +112,8 @@ class Server
 		void	SendToChannel(const std::string& name, const std::string& message, int senderfd);
 		void	SendListClient(int fd);
 		void	SendListChannel(int fd);
+		void	printClientList(int fd);
+		void	printChannelList(int fd);
 		int		isClient(std::string& name);
 		bool        isOperator(std::string &channel_name, int fd);
     	bool        isMember(std::string &channel_name, int fd);
@@ -119,10 +124,11 @@ class Server
 		std::string getChannelInvited(std::string name);
 		std::string getChannelInfo(std::string name);
 		std::string	getHelperMessage(int c);
+		// New
 		std::string nickFormatMsg(int fd);
 		std::string channelFormatMsg(int fd, std::string key, std::string channel);
 		std::string modeMsg(int fd, std::string channel, std::string opt, std::string arg);
-
+		// New
 
 		// ALL COMMANDS FUNCTIONS
 		void    command_join(std::string input, int fd);
@@ -140,7 +146,7 @@ class Server
 		void    command_pass(int fd, std::string input, Client& client);
 		void    command_notFound(int fd, std::string command);
 		void    command_setInfos(int fd, std::string input, Client& client);
-		void	command_leave(std::string input, int fd);
+		void	command_part(std::string input, int fd);
 
 		bool	checkModes(int fd, std::string arg, std::string channel, std::string opt);
 		void	selectMode(int fd, std::string arg, std::string channel, std::string opt);
@@ -151,10 +157,10 @@ class Server
 		void 	setTopic(int fd, std::string name, std::string opt);
 		void 	removeClientFromChannel(int fd);
 		void 	check_empty_channel(int fd);
-		
-		
-		
+	
+		// New
 		std::string getModeChannel(std::string channel_name);
+		// New
 		std::string readMessage(int fd);
 		int			defineCommand(std::string command);
 		bool		checkCommands(std::string input, int fd);
