@@ -157,6 +157,7 @@ class Server
 		void 	removeClientFromAllChannel(int fd);
 		bool 	removeClientFromChannel(int fd, std::string channel_name);
 		void 	check_empty_channel(int fd);
+		void	hexchat_quitChannelMsg(int fd, std::string msg);
 	
 		// New
 		std::string getModeChannel(std::string channel_name);

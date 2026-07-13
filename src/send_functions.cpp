@@ -169,10 +169,8 @@ std::string Server::modeMsg(int fd, std::string channel, std::string opt, std::s
 
 void	Server::hexchat_msg(int fd_sender, int fd_recepter, std::string msg)
 {
-	// Client &sender = _clientTab[fd_sender];
 	Client &recepter = _clientTab[fd_recepter];
 
-	// SendToClient(fd_recepter, ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver PRIVMSG "+recepter.getNickname()+" :"+msg);
 	SendToClient(fd_recepter, nickFormatMsg(fd_sender)+"PRIVMSG "+recepter.getNickname()+" :"+msg+"\r\n");
 }
 
@@ -183,7 +181,6 @@ void	Server::hexchat_channel_msg(int senderfd, std::string channel_name, std::st
 		return;
 	std::set<int>::iterator itc = it->second.members.begin();
 
-	// std::string code = ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver PRIVMSG #"+channel_name;
 	std::string code = channelFormatMsg(senderfd, "PRIVMSG", channel_name);
 
 	while (itc != it->second.members.end())
@@ -210,14 +207,39 @@ void	Server::hexchat_sendToChannel(int senderfd, std::string channel_name, std::
 	}
 }
 
+void	Server::hexchat_quitChannelMsg(int fd, std::string msg)
+{
+	std::map<std::string, channel>::iterator it_c = channel_list.begin();
+	std::set<int> alreadySent;
+	std::string nick = nickFormatMsg(fd);
+
+	while(it_c != channel_list.end())
+	{
+		std::string ch_name = it_c->first;
+		if(isMember(ch_name, fd))
+		{
+			std::set<int>::iterator it_m = it_c->second.members.begin();
+			while (it_m != it_c->second.members.end())
+			{
+				if (*it_m != fd && alreadySent.find(*it_m)==alreadySent.end())
+				{
+					write_msg("sendig byebye to :"+toString(*it_m));
+					alreadySent.insert(*it_m);
+					SendToClient(*it_m, nick+"QUIT :"+msg+"\r\n");
+				}
+				++it_m;
+			}
+		}
+		it_c++;
+	}
+}
+
 void	Server::hexchat_channel_join(int senderfd, std::string channel_name)
 {
 	std::map<std::string, channel>::iterator it = channel_list.find(channel_name);
 	if (it == channel_list.end())
 		return;
 	std::set<int>::iterator itc = it->second.members.begin();
-
-	// std::string code = ":"+sender.getNickname()+"!"+sender.getUsername()+"@ircserver JOIN #"+channel_name;
 	std::string code = channelFormatMsg(senderfd, "JOIN", channel_name);
 
 	while (itc != it->second.members.end())
