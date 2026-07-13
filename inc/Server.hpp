@@ -7,7 +7,6 @@
 #define RPL_WELCOME 001
 #define RPL_YOURHOST 002
 #define RPL_TOPIC 332
-#define RPL_NOTOPIC 331
 #define RPL_NAMREPLY 353
 #define RPL_CHANNELMODEIS 324
 #define RPL_INVITING 341
@@ -155,7 +154,8 @@ class Server
 		void 	setInvite(int fd, std::string name, std::string opt);
 		void 	setOperator(int fd,std::string channel, std::string name, std::string opt);
 		void 	setTopic(int fd, std::string name, std::string opt);
-		void 	removeClientFromChannel(int fd);
+		void 	removeClientFromAllChannel(int fd);
+		bool 	removeClientFromChannel(int fd, std::string channel_name);
 		void 	check_empty_channel(int fd);
 	
 		// New

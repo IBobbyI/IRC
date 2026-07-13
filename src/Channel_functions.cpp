@@ -5,7 +5,7 @@ void	Server::newChannel(std::string name, int fd)
 	channel	ch;
 
 	ch.name = name;
-	ch.topic = ":No topic is set";
+	ch.topic = "";
 	ch.key = "";
 	ch.inv_only = false;
 	ch.topic_command = true;
@@ -189,7 +189,7 @@ std::string Server::getChannelInfo(std::string name)
 	return (message);
 }
 
-void Server::removeClientFromChannel(int fd)
+void Server::removeClientFromAllChannel(int fd)
 {
 	std::map<std::string, channel>::iterator it;
 	std::string channel;
@@ -204,6 +204,25 @@ void Server::removeClientFromChannel(int fd)
 		if (isInvited(channel, fd))
 			channel_list[channel].invite_list.erase(fd);
 	}
+}
+
+bool Server::removeClientFromChannel(int fd, std::string channel_name)
+{
+	std::string client_name = _clientTab[fd].getNickname();
+
+	if(channel_list.find(channel_name) == channel_list.end())
+		return(replyIRC(fd, ERR_NOSUCHCHANNEL, "#"+channel_name, ERR_NOSUCHCHANNEL_MSG));
+	if(isMember(channel_name, fd) == false)
+		return(replyIRC(fd, ERR_USERNOTINCHANNEL, client_name, ERR_USERNOTINCHANNEL_MSG));
+	if(isClient(client_name) == -1)
+		return(replyIRC(fd, ERR_NOSUCHNICK, client_name, ERR_NOSUCHNICK_MSG));
+		
+	channel_list[channel_name].members.erase(fd);
+	if(isOperator(channel_name, fd))
+		channel_list[channel_name].operators.erase(fd);
+	if (isInvited(channel_name, fd))
+			channel_list[channel_name].invite_list.erase(fd);
+	return(true);
 }
 
 void Server::check_empty_channel(int fd)

@@ -209,7 +209,7 @@ void	Server::command_msg(std::string input, int fd)
 		channel_name = input.substr(firstPos+2, secondPos-firstPos-2);
 	else
 		channel_name = input.substr(firstPos+1, secondPos-firstPos-1);
-		
+
 	size_t pos = input.find(":");
 	if ((pos + 1) < input.size())
 		message = input.substr(pos + 1);
@@ -280,7 +280,7 @@ void	Server::command_nick(std::string input, int fd)
 
 void	Server::command_list(std::string input, int fd)
 {
-	std::string msg, code, args;
+	std::string msg, code, args, topic;
 	(void)input;
 
 	Client &client = _clientTab[fd];
@@ -289,7 +289,10 @@ void	Server::command_list(std::string input, int fd)
 	code = ":ircserve 322 "+client.getNickname()+" #";
 	while(it != channel_list.end())
 	{
-		msg = code+it->second.name+" "+toString(it->second.members.size())+" :"+it->second.topic+"\r\n";
+		topic = it->second.topic;
+		if(topic.empty())
+			topic = "No topic is set";
+		msg = code+it->second.name+" "+toString(it->second.members.size())+" :"+topic+"\r\n";
 		SendToClient(fd,msg);
 		it++;
 	}
@@ -451,7 +454,7 @@ void	Server::command_kick(std::string input, int fd)
 	if (fdToKick != -1 && isMember(channel_name, fdToKick))
 	{
 		hexchat_channel_kick(fd, channel_name, client_name, reason);
-		removeClientFromChannel(fdToKick);
+		removeClientFromChannel(fdToKick, channel_name);
 		check_empty_channel(fdToKick);
 	}
 	else
@@ -555,7 +558,7 @@ void    Server::command_quit(std::string input, int fd)
 		return;
 	}
 
-	removeClientFromChannel(fdToClose);
+	removeClientFromAllChannel(fdToClose);
 	check_empty_channel(fd);
 	while (i < _fds.size() && s == false)
 	{
@@ -577,45 +580,97 @@ void	Server::command_notFound(int fd, std::string command)
 	SendToClient(fd, msg);
 }
 
+// void    Server::command_topic(std::string input, int fd)
+// {
+// 	size_t pos1, pos2;
+// 	std::string channel_name, topic, new_topic;
+
+// 	pos1 = input.find(' ');
+// 	pos2 = input.find(' ', pos1+1);
+// 	if(pos1 == std::string::npos || pos1+1 >= input.size())
+// 	{
+// 		SendFormattedToClient(fd,MT_INFO, "","", "Usage: /TOPIC <channel> [<topic>]\r\n", GREEN);
+// 		return;
+// 	}
+
+// 	if(pos2 == std::string::npos)
+// 		channel_name = input.substr(pos1+1);
+// 	else
+// 	{
+// 		channel_name = input.substr(pos1+1, pos2-pos1-1);
+// 		new_topic = input.substr(pos2+1);
+// 	}
+
+// 	if (channel_list[channel_name].topic_command && !isOperator(channel_name, fd))
+// 		SendFormattedToClient(fd,MT_WARN, "","", "Channel topic protected! Only channel operator can use 'TOPIC' commande!\r\n", YELLOW);
+// 	else if (channel_list.find(channel_name) == channel_list.end())
+// 		SendFormattedToClient(fd,MT_ERROR, "","", "Channel ["+channel_name+"] doesn't exist!\r\n", RED);
+// 	else
+// 	{
+// 		if(new_topic.empty())
+// 		{
+// 			topic = channel_list[channel_name].topic;
+// 			SendColoredToClient(fd,CYAN, "Topic -> ["+channel_name+"] :"+topic+"\r\n");
+// 		}
+// 		else
+// 		{
+// 			channel_list[channel_name].topic = new_topic;
+// 			SendColoredToClient(fd,CYAN, "Topic -> ["+channel_name+"] :"+new_topic+"\r\n");
+// 			SendColoredToChannel(channel_name, CYAN, "Topic -> ["+channel_name+"] :"+new_topic+"\r\n" , fd);
+// 		}
+// 	}
+// }
+
+
 void    Server::command_topic(std::string input, int fd)
 {
-	size_t pos1, pos2;
+	size_t chan_pos, topic_pos;
 	std::string channel_name, topic, new_topic;
 
-	pos1 = input.find(' ');
-	pos2 = input.find(' ', pos1+1);
-	if(pos1 == std::string::npos || pos1+1 >= input.size())
+	chan_pos = input.find('#');
+	if(chan_pos == std::string::npos)
+		chan_pos = input.find(' ');
+	topic_pos = input.find(':');
+
+	if(topic_pos != std::string::npos)
 	{
-		SendFormattedToClient(fd,MT_INFO, "","", "Usage: /TOPIC <channel> [<topic>]\r\n", GREEN);
+		new_topic = input.substr(topic_pos+1);
+		channel_name = input.substr(chan_pos+1, topic_pos-chan_pos-2);
+	}
+	else
+		channel_name = input.substr(chan_pos+1);
+	
+	if(channel_name.empty())
+		replyIRC(fd, ERR_NEEDMOREPARAMS, "/TOPIC", ERR_NEEDMOREPARAMS_MSG);
+	if(channel_list.find(channel_name) == channel_list.end())
+		replyIRC(fd, ERR_NOSUCHCHANNEL, "#"+channel_name, ERR_NOSUCHCHANNEL_MSG);
+	if(isMember(channel_name, fd) == false)
+		replyIRC(fd, ERR_NOTONCHANNEL, "#"+channel_name, ERR_NOTONCHANNEL_MSG);
+
+	topic = channel_list[channel_name].topic;
+	write_msg("topic is "+topic);
+	write_msg("new topic is "+new_topic);
+	if(new_topic.empty())
+	{
+		if(!topic.empty())
+			SendToClient(fd,":RPL_TOPIC 332 "+_clientTab[fd].getNickname()+" #"+channel_name+" :"+topic+"\r\n");
+		else
+			replyIRC(fd, RPL_NOTOPIC, "#"+channel_name, RPL_NOTOPIC_MSG);
 		return;
 	}
-
-	if(pos2 == std::string::npos)
-		channel_name = input.substr(pos1+1);
-	else
+	
+	if(channel_list[channel_name].topic_command)
 	{
-		channel_name = input.substr(pos1+1, pos2-pos1-1);
-		new_topic = input.substr(pos2+1);
+		if(!isOperator(channel_name, fd)){
+			replyIRC(fd, ERR_CHANOPRIVSNEEDED, "#"+channel_name, ERR_CHANOPRIVSNEEDED_MSG);
+			return;}
 	}
 
-	if (channel_list[channel_name].topic_command && !isOperator(channel_name, fd))
-		SendFormattedToClient(fd,MT_WARN, "","", "Channel topic protected! Only channel operator can use 'TOPIC' commande!\r\n", YELLOW);
-	else if (channel_list.find(channel_name) == channel_list.end())
-		SendFormattedToClient(fd,MT_ERROR, "","", "Channel ["+channel_name+"] doesn't exist!\r\n", RED);
-	else
-	{
-		if(new_topic.empty())
-		{
-			topic = channel_list[channel_name].topic;
-			SendColoredToClient(fd,CYAN, "Topic -> ["+channel_name+"] :"+topic+"\r\n");
-		}
-		else
-		{
-			channel_list[channel_name].topic = new_topic;
-			SendColoredToClient(fd,CYAN, "Topic -> ["+channel_name+"] :"+new_topic+"\r\n");
-			SendColoredToChannel(channel_name, CYAN, "Topic -> ["+channel_name+"] :"+new_topic+"\r\n" , fd);
-		}
-	}
+	channel_list[channel_name].topic = new_topic;
+	SendToClient(fd, nickFormatMsg(fd)+"TOPIC #"+channel_name+" :"+new_topic+"\r\n");
+	hexchat_sendToChannel(fd, channel_name, "TOPIC", new_topic);
+	topic = channel_list[channel_name].topic;
+	write_msg("topic 2 /JOIis "+topic);
 }
 
 void	Server::command_part(std::string input, int fd)

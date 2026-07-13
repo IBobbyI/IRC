@@ -263,8 +263,6 @@ void	Server::hexchat_channel_join(int senderfd, std::string channel_name)
 
 void Server::create_channel_reply(int fd, std::string channel_name)
 {
-	std::string topic = channel_list[channel_name].topic;
-
 	SendToClient(fd, channelFormatMsg(fd, "JOIN", channel_name)+"\r\n");
 	hexchat_channel_join(fd, channel_name);
 	replyIRC(fd, RPL_NOTOPIC, "#"+channel_name, RPL_NOTOPIC_MSG);
@@ -288,7 +286,7 @@ void Server::join_channel_reply(int fd, std::string channel_name)
 
 	SendToClient(fd, channelFormatMsg(fd, "JOIN", channel_name)+"\r\n");
 	hexchat_channel_join(fd, channel_name);
-	if(topic != ":No topic is set")
+	if(!topic.empty())
 		replyIRC(fd, 332, "#"+channel_name, topic+"\r\n");
 	else
 		replyIRC(fd, RPL_NOTOPIC, "#"+channel_name, RPL_NOTOPIC_MSG);
