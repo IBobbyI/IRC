@@ -56,9 +56,9 @@ void	Server::bindSocket()
 
 	if (bind(_serverFd, (struct sockaddr *)&addr, sizeof(addr)) != 0)
 		error_msg("Server bind Failed.");
-	write_msg((std::string)BOLD + (std::string)GREEN + "Server connexion succesfull !" + (std::string)DEFAULT);
+	write_msg((std::string)BOLD + (std::string)GREEN + "Server launch succesfull !" + (std::string)DEFAULT);
 	if (listen(_serverFd, MAX_CLIENTS) != 0)
-		error_msg("listen failed");
+		error_msg("ERROR:\nCan not listen to coming connexion\n");
 }
 
 int	Server::acceptClient()
@@ -77,22 +77,21 @@ void	Server::disconnectClient(int x)
 {
 	int	fdToClose = _fds[x].fd;
 	std::map<int, Client>::iterator it = _clientTab.find(fdToClose);
-	std::string nick = "";
+	std::string nick;
+
 	if (it != _clientTab.end())
 		nick = it->second.getNickname();
 	else
 		return;
 
-	SendFormattedToAll(fdToClose, MT_LEAVE, nick, "", "", YELLOW);
 	removeClientFromAllChannel(fdToClose);
 	check_empty_channel(fdToClose);
 	close(fdToClose);
-	if (it != _clientTab.end())
-		_clientTab.erase(it);
+	_clientTab.erase(it);
 	if (x != static_cast<int>(_fds.size()) - 1)
 		_fds[x] = _fds.back();
 	_fds.pop_back();
-	write_msg(nick +" disconnected.");
+	// write_msg(nick +" disconnected.");
 	_idxFd--;
 }
 

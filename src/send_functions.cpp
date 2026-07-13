@@ -22,6 +22,8 @@ void	Server::SendToClient(int fd, const std::string &message)
 			it->second.appendOut(message);
 			setPollOut(fd, true);
 		}
+		else if(errno == EPIPE || errno == ECONNRESET) //client disconected
+			write_msg(_clientTab[fd].getNickname()+" disconnected.");
 		else
 		{
 			std::ostringstream ss;
@@ -118,25 +120,6 @@ void	Server::SendFormattedToAll(int excludeFd, MessageType type, const std::stri
 		++it;
 	}
 }
-
-// void	Server::SendFormattedToChannel(const std::string &name, MessageType type, int senderfd, const std::string &text, const std::string &color)
-// {
-// 	std::map<std::string, channel>::iterator it = channel_list.find(name);
-// 	if (it == channel_list.end())
-// 		return;
-// 	std::set<int>::iterator itc = it->second.members.begin();
-// 	std::string sender_name = "";
-// 	std::map<int, Client>::iterator cit = _clientTab.find(senderfd);
-// 	if (cit != _clientTab.end())
-// 		sender_name = cit->second.getNickname();
-// 	while (itc != it->second.members.end())
-// 	{
-// 		if (*itc != senderfd)
-// 			SendFormattedToClient(*itc, type, sender_name, name, text, color);
-// 		++itc;
-// 	}
-// }
-
 
 void	Server::SendFormattedToChannel(const std::string &name, MessageType type, int senderfd, const std::string &text, const std::string &color)
 {
@@ -244,22 +227,6 @@ void	Server::hexchat_channel_join(int senderfd, std::string channel_name)
 		++itc;
 	}
 }
-
-// OLD
-// std::string Server::create_channel_reply(int fd, std::string channel_name, Client client)
-// {
-// 	std::string message;
-
-// 	message = ":"+client.getNickname()+"!"+client.getUsername()+"@ircserver JOIN #"+channel_name+"\r\n";
-// 	SendToClient(fd, message);
-// 	if(channel_list[channel_name].topic == "No topic is set")
-// 		replyMessage(fd, 331, client, channel_name);
-// 	else
-// 		replyMessage(fd, 332, client, channel_name);
-// 	replyMessage(fd, 353, client, channel_name);
-// 	replyMessage(fd, 366, client, channel_name);
-// 	return(message);
-// }
 
 void Server::create_channel_reply(int fd, std::string channel_name)
 {
