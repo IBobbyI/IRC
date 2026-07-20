@@ -175,7 +175,6 @@ class Server
 		/* Server-side CLI/TUI rendering */
 		void	renderUI();
 
-
 		int	getPort();
 		int	getFd();
 

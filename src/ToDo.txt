@@ -9,4 +9,4 @@ Test functions
                     - Same issue when trying on an inexistant channel
                     - Can't use Topic to just see the current Topic
                 
-ctrl+d working ?    
+ctrl+d working ?      

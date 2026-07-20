@@ -176,16 +176,24 @@ std::string	readInput(int fd)
 	if (n > 0)
 		input.append(buffer, n);
 	else if (n == 0)
+	{
 		input.clear();
+
+	}
 	else
 	{
+
 		if (errno == EAGAIN || errno == EWOULDBLOCK)
 			{input.clear();}
 	}
+	if(input.find('\n') == std::string::npos)
+		write_msg("on est ici la");
 	if(input.size() == 1 && input[0] == '\n')
 		return ("(NULL)");
 	if (!input.empty() && input[input.size() - 1] == '\n')
-		input.erase(input.size() - 2);
+		input.erase(input.size() - 1);
+	if (!input.empty() && input[input.size() - 1] == '\r')
+		input.erase(input.size() - 1);
 	write_msg(input);
 	return(input);
 }

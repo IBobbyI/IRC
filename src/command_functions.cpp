@@ -167,6 +167,8 @@ void	Server::command_msg(std::string input, int fd)
 	}
     else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
 		hexchat_channel_msg(fd, channel_name,message);
+	else
+		replyIRC(fd, ERR_NOSUCHNICK, _clientTab[fdToAdd].getNickname(), ERR_NOSUCHNICK_MSG);
 }
 
 void	Server::command_nick(std::string input, int fd)
