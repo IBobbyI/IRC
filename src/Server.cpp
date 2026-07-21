@@ -88,10 +88,11 @@ void	Server::disconnectClient(int x)
 	check_empty_channel(fdToClose);
 	close(fdToClose);
 	_clientTab.erase(it);
+	std::cout << "dinconnection de " << x << std::endl;
 	if (x != static_cast<int>(_fds.size()) - 1)
 		_fds[x] = _fds.back();
 	_fds.pop_back();
-	// write_msg(nick +" disconnected.");
+	write_msg(nick +" disconnected.");
 	_idxFd--;
 }
 

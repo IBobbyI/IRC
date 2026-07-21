@@ -48,6 +48,9 @@ bool    Server::checkCommands(std::string input, int fd)
 		command_notFound(fd, first_arg);
 	else
 		(this->*tab[c])(input, fd);
+
+	if(first_arg == "QUIT")
+		return true;
 	return false;
 }
 
@@ -382,10 +385,12 @@ void    Server::command_quit(std::string input, int fd)
 	hexchat_quitChannelMsg(fd, msg); /////
 	removeClientFromAllChannel(fd);
 	check_empty_channel(fd);
+	std::cout << "Fd closing is " << fd << std::endl;
 	while (i < _fds.size())
 	{
 		if (_fds[i].fd == fd)
 		{
+			std::cout << "Fd de i is " << _fds[i].fd<< "for i ="<<i << std::endl;
 			disconnectClient(i);
 			break;
 		}

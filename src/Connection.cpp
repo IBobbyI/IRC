@@ -20,7 +20,8 @@ std::string	Server::readMessage(int fd)
 	std::string		input;
 
 	input = readInput(fd);
-	checkCommands(input, fd);
+	if(checkCommands(input, fd))
+		return "";
 	return (input);
 }
 

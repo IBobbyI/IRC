@@ -175,7 +175,7 @@ std::string	readInput(int fd)
 	input.clear();
 	if (n > 0)
 		input.append(buffer, n);
-	else if (n == 0)
+	else if (n <= 0)
 	{
 		input.clear();
 
