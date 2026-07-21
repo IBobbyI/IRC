@@ -140,6 +140,11 @@ void Server::setPassword(int fd, std::string pass, std::string name, std::string
 {
 	if(opt[0] == '+')
 	{
+		if(channel_list[name].has_key)
+		{
+			replyIRC(fd, ERR_KEYSET, name, ERR_KEYSET_MSG);
+			return;
+		}
 		channel_list[name].has_key = true;
 		channel_list[name].key = pass;
 	}
@@ -149,7 +154,10 @@ void Server::setPassword(int fd, std::string pass, std::string name, std::string
 			return;
 		{
 			if(pass != channel_list[name].key)
+			{
+				replyIRC(fd, ERR_PASSWDMISMATCH, pass, ERR_PASSWDMISMATCH_MSG);
 				return;
+			}
 			channel_list[name].has_key = false;
 			channel_list[name].key = "";
 		}	

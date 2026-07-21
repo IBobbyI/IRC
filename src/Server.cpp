@@ -97,13 +97,14 @@ void	Server::disconnectClient(int x)
 
 bool Server::checkNicknameClients(int fd, std::string nick)
 {
-	Client &client = _clientTab[fd];
+	// Client &client = _clientTab[fd];
 	std::map<int, Client>::iterator it;
 	for(it = _clientTab.begin(); it != _clientTab.end(); it++)
 	{
 		if(it->second.getNickname() == nick)
 		{
-			SendToClient(fd, ":ircserver 433 "+client.getNickname()+" "+nick+" :Nickname is already in use");
+			replyIRC(fd,ERR_NICKNAMEINUSE, nick, ERR_NICKNAMEINUSE_MSG );
+			// SendToClient(fd, ":ircserver 433 "+client.getNickname()+" "+nick+" :Nickname is already in use");
 			return(false);
 		}
 	}

@@ -40,6 +40,8 @@
 #define ERR_ALREADYREGISTRED_MSG ":You may not reregister\r\n"
 #define ERR_PASSWDMISMATCH 464
 #define ERR_PASSWDMISMATCH_MSG ":Password incorrect\r\n"
+#define ERR_KEYSET 467
+#define ERR_KEYSET_MSG  ":Channel key already set\r\n"
 #define ERR_CHANNELISFULL 471
 #define ERR_CHANNELISFULL_MSG ":Cannot join channel (+l)\r\n"
 #define ERR_UNKNOWNMODE 472
@@ -165,7 +167,7 @@ class Server
 		std::string readMessage(int fd);
 		int			defineCommand(std::string command);
 		bool		checkCommands(std::string input, int fd);
-		void 		displayMessage(int fd, std::string input);
+		// void 		displayMessage(int fd, std::string input);
 		void		accessChat(Client& client, int fd);
 		void		setHexchatInfos(std::string input, int fd);
 		static void	handle_sigint(int sig);

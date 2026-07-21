@@ -25,6 +25,9 @@ bool    Server::checkCommands(std::string input, int fd)
 		return (false);
 	}
 	write_msg("full commande: ["+input+"]\n");
+	if(input[0] == '/')
+		input = input.substr(1);
+	
 	size_t pos = input.find(" ");
 	if(pos != std::string::npos)
 	{
@@ -168,7 +171,7 @@ void	Server::command_msg(std::string input, int fd)
     else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
 		hexchat_channel_msg(fd, channel_name,message);
 	else
-		replyIRC(fd, ERR_NOSUCHNICK, _clientTab[fdToAdd].getNickname(), ERR_NOSUCHNICK_MSG);
+		replyIRC(fd, ERR_NOSUCHNICK, channel_name, ERR_NOSUCHNICK_MSG);
 }
 
 void	Server::command_nick(std::string input, int fd)
@@ -186,7 +189,7 @@ void	Server::command_nick(std::string input, int fd)
 	}
 	if (!checkNicknameClients(fd, new_name))
 	{
-		replyIRC(fd, ERR_NICKNAMEINUSE, new_name, ERR_NICKNAMEINUSE_MSG);
+		// replyIRC(fd, ERR_NICKNAMEINUSE, new_name, ERR_NICKNAMEINUSE_MSG);
 		return;
 	}
 	changeNickname(fd, new_name);
