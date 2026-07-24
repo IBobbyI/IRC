@@ -460,10 +460,25 @@ void	Server::command_part(std::string input, int fd)
 	size_t	pos1, pos2;
 
 	pos1 = input.find('#');
+	if(pos1 == std::string::npos)
+		pos1 = input.find(' ');
 	pos2 = input.find(':', pos1+1);
+	if(pos2 == std::string::npos)
+		pos2 = input.find(' ', pos1+1);
 
-	channel_name = input.substr(pos1+1, pos2-pos1-2);
-	reason = input.substr(pos2+1);
+	if(pos1 == std::string::npos)
+	{
+		replyIRC(fd, ERR_NEEDMOREPARAMS, "/PART", ERR_NEEDMOREPARAMS_MSG);
+		return;
+	}
+
+	if(pos2 != std::string::npos)
+	{
+		channel_name = input.substr(pos1+1, pos2-pos1-2);
+		reason = input.substr(pos2+1);
+	}
+	else
+		channel_name = input.substr(pos1+1);
 
 	if (channel_list.find(channel_name) == channel_list.end())
 	{
