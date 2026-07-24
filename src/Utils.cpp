@@ -52,7 +52,7 @@ void	write_colored(const std::string &color, const std::string &str)
 	std::cout << colorize(color, str) << std::endl;
 }
 
-std::string timestamp()
+std::string	timestamp()
 {
 	time_t t;
 	time(&t);
@@ -65,7 +65,7 @@ std::string timestamp()
 	return (std::string(buf));
 }
 
-std::string formatMessageFull(const std::string &text, const std::string &color, bool useColor)
+std::string	formatMessageFull(const std::string &text, const std::string &color, bool useColor)
 {
 	std::string out = std::string("[") + timestamp() + "] " + text;
 	out = ensureCRLF(out);
@@ -74,7 +74,7 @@ std::string formatMessageFull(const std::string &text, const std::string &color,
 	return (out);
 }
 
-std::string formatStructuredMessage(MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color, bool useColor)
+std::string	formatStructuredMessage(MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color, bool useColor)
 {
 	std::ostringstream ss;
 	// ss << "[" << timestamp() << "] ";
@@ -121,7 +121,7 @@ std::string formatStructuredMessage(MessageType type, const std::string &sender,
 	return (out);
 }
 
-std::string ensureCRLF(const std::string &s)
+std::string	ensureCRLF(const std::string &s)
 {
 	if (s.size() >= 2 && s.substr(s.size() - 2) == "\r\n")
 		return (s);
@@ -166,53 +166,45 @@ int	StringToInt(std::string s)
 	return (res);
 }
 
-std::string	readInput(int fd)
+std::string	readInput(int fd, bool *closed)
 {
 	std::string	input;
 	char		buffer[1024];
-	int			n = recv(fd, buffer, sizeof(buffer), 0);
+	ssize_t		n;
 
-	input.clear();
+	if (closed)
+		*closed = false;
+	n = recv(fd, buffer, sizeof(buffer), 0);
 	if (n > 0)
-		input.append(buffer, n);
-	else if (n <= 0)
+		input.append(buffer, static_cast<size_t>(n));
+	else if (n == 0)
 	{
-		input.clear();
-
+		if (closed)
+			*closed = true;
 	}
-	else
+	else if (errno != EAGAIN && errno != EWOULDBLOCK)
 	{
-
-		if (errno == EAGAIN || errno == EWOULDBLOCK)
-			{input.clear();}
+		if (closed)
+			*closed = true;
 	}
-	if(input.find('\n') == std::string::npos)
-		write_msg("on est ici la");
-	if(input.size() == 1 && input[0] == '\n')
-		return ("(NULL)");
-	if (!input.empty() && input[input.size() - 1] == '\n')
-		input.erase(input.size() - 1);
-	if (!input.empty() && input[input.size() - 1] == '\r')
-		input.erase(input.size() - 1);
-	write_msg(input);
-	return(input);
+	return (input);
 }
 
-std::string toString(int n)
+std::string	toString(int n)
 {
-    std::ostringstream oss;
-    oss << n;
-    return oss.str();
+	std::ostringstream oss;
+	oss << n;
+	return (oss.str());
 }
 
-int toInt(std::string str)
+int	toInt(std::string str)
 {
 	int n;
 	for(unsigned long i=0; i<str.size(); i++)
 		if(!isdigit(str[i]))
 			return(-1);
 	std::istringstream(str) >> n;
-    return n;
+	return (n);
 }
 
 std::string	erase_empty_end(std::string input)
@@ -225,5 +217,5 @@ std::string	erase_empty_end(std::string input)
 		copy.erase(n);
 		n--;
 	}
-	return copy;
+	return (copy);
 }

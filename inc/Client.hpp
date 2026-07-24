@@ -52,6 +52,10 @@ class Client
 		void	setWantsAnsi(bool enable);
 		void	setAcces(LEVEL level);
 		void	setCurrentInput(INPUT currentInput);
+		void	appendInput(const std::string &s);
+		bool	hasInput() const;
+		std::string	&getInputBuffer();
+		void	consumeInput(size_t n);
 
 		// outbound buffer management (non-blocking send support)
 		void	appendOut(const std::string &s);
@@ -59,13 +63,14 @@ class Client
 		std::string	&getOutBuffer();
 		void	consumeOut(size_t n);
 
-		
+
 	private:
 		int			_clientFd;
 		int			_idx;
 		std::string	_userName;
 		std::string	_nickName;
 		std::string	_outBuffer;
+		std::string	_inBuffer;
 		std::string	_pass;
 		bool		_wantsAnsi;
 		LEVEL		_acces;

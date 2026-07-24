@@ -160,11 +160,11 @@ class Server
 		bool 	removeClientFromChannel(int fd, std::string channel_name);
 		void 	check_empty_channel(int fd);
 		void	hexchat_quitChannelMsg(int fd, std::string msg);
-	
+
 		// New
 		std::string getModeChannel(std::string channel_name);
 		// New
-		std::string readMessage(int fd);
+		bool		readMessage(int fd);
 		int			defineCommand(std::string command);
 		bool		checkCommands(std::string input, int fd);
 		// void 		displayMessage(int fd, std::string input);
@@ -182,7 +182,7 @@ class Server
 
 
 
-		
+
 	private:
 		int	_port;
 		int	_serverFd;

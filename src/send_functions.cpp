@@ -141,7 +141,7 @@ void	Server::SendFormattedToChannel(const std::string &name, MessageType type, i
 	(void) type;
 }
 
-std::string Server::nickFormatMsg(int fd)
+std::string	Server::nickFormatMsg(int fd)
 {
 	Client &client = _clientTab[fd];
 
@@ -149,13 +149,13 @@ std::string Server::nickFormatMsg(int fd)
 	return(res);
 }
 
-std::string Server::channelFormatMsg(int fd, std::string key, std::string channel)
+std::string	Server::channelFormatMsg(int fd, std::string key, std::string channel)
 {
 	std::string res = nickFormatMsg(fd)+key+" #"+channel;
 	return(res);
 }
 
-std::string Server::modeMsg(int fd, std::string channel, std::string opt, std::string arg)
+std::string	Server::modeMsg(int fd, std::string channel, std::string opt, std::string arg)
 {
 	std::string res;
 
@@ -250,7 +250,7 @@ void	Server::hexchat_channel_join(int senderfd, std::string channel_name)
 	}
 }
 
-void Server::create_channel_reply(int fd, std::string channel_name)
+void	Server::create_channel_reply(int fd, std::string channel_name)
 {
 	SendToClient(fd, channelFormatMsg(fd, "JOIN", channel_name)+"\r\n");
 	hexchat_channel_join(fd, channel_name);
@@ -260,7 +260,7 @@ void Server::create_channel_reply(int fd, std::string channel_name)
 	replyIRC(fd, RPL_CHANNELMODEIS, "#"+channel_name, getModeChannel(channel_name)+"\r\n");
 }
 
-void Server::join_channel_reply(int fd, std::string channel_name)
+void	Server::join_channel_reply(int fd, std::string channel_name)
 {
 	std::string topic = channel_list[channel_name].topic;
 

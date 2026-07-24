@@ -83,7 +83,7 @@ void	Server::SendListChannel(int fd)
 	}
 }
 
-std::string Server::getChannelMembers(std::string channel_name)
+std::string	Server::getChannelMembers(std::string channel_name)
 {
 	std::set<int>::iterator it = channel_list[channel_name].members.begin();
 	std::string list;
@@ -102,7 +102,7 @@ std::string Server::getChannelMembers(std::string channel_name)
 	return (list);
 }
 
-std::string Server::getChannelOperators(std::string channel_name)
+std::string	Server::getChannelOperators(std::string channel_name)
 {
 	std::set<int>::iterator it = channel_list[channel_name].operators.begin();
 	std::string list;
@@ -119,7 +119,7 @@ std::string Server::getChannelOperators(std::string channel_name)
 	return (list);
 }
 
-std::string Server::getChannelInvited(std::string channel_name)
+std::string	Server::getChannelInvited(std::string channel_name)
 {
 	std::set<int>::iterator it = channel_list[channel_name].invite_list.begin();
 	std::string list;
@@ -136,7 +136,7 @@ std::string Server::getChannelInvited(std::string channel_name)
 	return (list);
 }
 
-std::string Server::getChannelInfo(std::string name)
+std::string	Server::getChannelInfo(std::string name)
 {
 	std::string members = getChannelMembers(name);
 	std::stringstream	sm;
@@ -189,7 +189,7 @@ std::string Server::getChannelInfo(std::string name)
 	return (message);
 }
 
-void Server::removeClientFromAllChannel(int fd)
+void	Server::removeClientFromAllChannel(int fd)
 {
 	std::map<std::string, channel>::iterator it;
 	std::string channel;
@@ -206,7 +206,7 @@ void Server::removeClientFromAllChannel(int fd)
 	}
 }
 
-bool Server::removeClientFromChannel(int fd, std::string channel_name)
+bool	Server::removeClientFromChannel(int fd, std::string channel_name)
 {
 	std::string client_name = _clientTab[fd].getNickname();
 
@@ -216,7 +216,7 @@ bool Server::removeClientFromChannel(int fd, std::string channel_name)
 		return(replyIRC(fd, ERR_USERNOTINCHANNEL, client_name, ERR_USERNOTINCHANNEL_MSG));
 	if(isClient(client_name) == -1)
 		return(replyIRC(fd, ERR_NOSUCHNICK, client_name, ERR_NOSUCHNICK_MSG));
-		
+
 	channel_list[channel_name].members.erase(fd);
 	if(isOperator(channel_name, fd))
 		channel_list[channel_name].operators.erase(fd);
@@ -225,21 +225,20 @@ bool Server::removeClientFromChannel(int fd, std::string channel_name)
 	return(true);
 }
 
-void Server::check_empty_channel(int fd)
+void	Server::check_empty_channel(int fd)
 {
 	(void)fd;
 	std::map<std::string, channel>::iterator it= channel_list.begin();
 
 	while (it != channel_list.end())
 	{
-    	std::map<std::string, channel>::iterator current = it;
-    	++it;
+		std::map<std::string, channel>::iterator current = it;
+		++it;
 
-    	if (current->second.members.empty())
-    	{
-       		// SendToClient(fd,"Channel '" +current->first+ "' is now empty and is removed from server channel.\r\n");
-        	channel_list.erase(current);
-    	}
+		if (current->second.members.empty())
+		{
+			// SendToClient(fd,"Channel '" +current->first+ "' is now empty and is removed from server channel.\r\n");
+			channel_list.erase(current);
+		}
 	}
 }
-

@@ -1,6 +1,6 @@
 #include "Server.hpp"
 
-bool Server::checkModes(int fd, std::string arg, std::string channel, std::string key)
+bool	Server::checkModes(int fd, std::string arg, std::string channel, std::string key)
 {
 	std::string key_list = "iotkl";
 
@@ -22,7 +22,7 @@ bool Server::checkModes(int fd, std::string arg, std::string channel, std::strin
 }
 
 
-void Server::selectMode(int fd,std::string arg , std::string channel, std::string opt)
+void	Server::selectMode(int fd,std::string arg , std::string channel, std::string opt)
 {
 	char c = opt[1];
 
@@ -47,8 +47,8 @@ void Server::selectMode(int fd,std::string arg , std::string channel, std::strin
 		{
 			setPassword(fd, arg, channel, opt);
 			break;
-		}	
-		case 'l': 
+		}
+		case 'l':
 		{
 			if(arg.empty())
 				arg = "0";
@@ -58,10 +58,10 @@ void Server::selectMode(int fd,std::string arg , std::string channel, std::strin
 		default:
 			replyIRC(fd, ERR_UNKNOWNMODE, opt, ERR_UNKNOWNMODE_MSG);
 			break;
-	}	
+	}
 }
 
-void    Server::command_mode(std::string input, int fd)
+void	Server::command_mode(std::string input, int fd)
 {
 	size_t channel_pos, key_pos, arg_pos;
 	std::string channel_name, opt, key, arg;
@@ -70,10 +70,10 @@ void    Server::command_mode(std::string input, int fd)
 	channel_pos = input.find('#');
 	if(channel_pos == std::string::npos)
 		channel_pos = input.find(' ');
-	
+
 	key_pos = input.find(' ', channel_pos+1);
 	arg_pos = input.find(' ', key_pos+1);
-	
+
 	if(channel_pos == std::string::npos || channel_pos+1 >= input.size()-1)
 	{
 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/MODE", ERR_NEEDMOREPARAMS_MSG);
@@ -104,7 +104,7 @@ void    Server::command_mode(std::string input, int fd)
 		selectMode(fd, arg, channel_name, key);
 }
 
-void Server::commande_mode_help(int fd)
+void	Server::commande_mode_help(int fd)
 {
 	SendToClient(fd, "Help for command 'MODE'\n  ===================  \n");
 	SendToClient(fd, "/MODE [channel_name] [(+/-) i, t, k, o, l]\n");
@@ -120,7 +120,7 @@ void Server::commande_mode_help(int fd)
 	SendToClient(fd, "/MODE [channel_name] -t : everyone can change topic\n\r\n");
 }
 
-void Server::limitUser(int fd, std::string str, std::string name, std::string opt)
+void	Server::limitUser(int fd, std::string str, std::string name, std::string opt)
 {
 	int n = toInt(str);
 	channel_list[name].user_limit = n;
@@ -136,7 +136,7 @@ void Server::limitUser(int fd, std::string str, std::string name, std::string op
 	hexchat_sendToChannel(fd, name, "MODE", opt+" "+str);
 }
 
-void Server::setPassword(int fd, std::string pass, std::string name, std::string opt)
+void	Server::setPassword(int fd, std::string pass, std::string name, std::string opt)
 {
 	if(opt[0] == '+')
 	{
@@ -160,13 +160,13 @@ void Server::setPassword(int fd, std::string pass, std::string name, std::string
 			}
 			channel_list[name].has_key = false;
 			channel_list[name].key = "";
-		}	
-	}	
+		}
+	}
 	SendToClient(fd, modeMsg(fd, name, opt, pass));
 	hexchat_sendToChannel(fd, name, "MODE", opt+" "+pass);
 }
 
-void Server::setInvite(int fd, std::string name, std::string opt)
+void	Server::setInvite(int fd, std::string name, std::string opt)
 {
 	if(opt[0] == '+')
 		channel_list[name].inv_only = true;
@@ -176,7 +176,7 @@ void Server::setInvite(int fd, std::string name, std::string opt)
 	hexchat_sendToChannel(fd, name, "MODE", opt);
 }
 
-void Server::setOperator(int fd,std::string channel, std::string opt, std::string arg)
+void	Server::setOperator(int fd,std::string channel, std::string opt, std::string arg)
 {
 	int fdToAdd = isClient(arg);
 	if(fdToAdd == -1)
@@ -201,7 +201,7 @@ void Server::setOperator(int fd,std::string channel, std::string opt, std::strin
 	hexchat_sendToChannel(fd, channel, "MODE", opt+" "+arg);
 }
 
-void Server::setTopic(int fd, std::string name, std::string opt)
+void	Server::setTopic(int fd, std::string name, std::string opt)
 {
 	if(opt[0] == '+')
 		channel_list[name].topic_command = true;
@@ -212,7 +212,7 @@ void Server::setTopic(int fd, std::string name, std::string opt)
 	hexchat_sendToChannel(fd, name, "MODE", opt);
 }
 
-std::string Server::getModeChannel(std::string channel_name)
+std::string	Server::getModeChannel(std::string channel_name)
 {
 	std::string mode, arg;
 

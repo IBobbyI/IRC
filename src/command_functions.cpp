@@ -5,16 +5,16 @@ int		Server::defineCommand(std::string command)
 	int i = 0;
 	std::string list[12] = {"JOIN", "PRIVMSG", "NICK", "LIST", "INFO", "KICK", "INVITE", "QUIT", "MODE", "HELPBOT", "TOPIC", "PART"};
 
-    while (i < 12)
-    {
-        if (command == list[i])
-            return (i);
-        i++;
-    }
-    return (-1);
+	while (i < 12)
+	{
+		if (command == list[i])
+			return (i);
+		i++;
+	}
+	return (-1);
 }
 
-bool    Server::checkCommands(std::string input, int fd)
+bool	Server::checkCommands(std::string input, int fd)
 {
 	std::string first_arg, second_arg;
 	Client &client = _clientTab[fd];
@@ -27,7 +27,7 @@ bool    Server::checkCommands(std::string input, int fd)
 	write_msg("full commande: ["+input+"]\n");
 	if(input[0] == '/')
 		input = input.substr(1);
-	
+
 	size_t pos = input.find(" ");
 	if(pos != std::string::npos)
 	{
@@ -43,7 +43,7 @@ bool    Server::checkCommands(std::string input, int fd)
 	void (Server::*tab[12])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
 	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic, &Server::command_part};
 
-    int c = defineCommand(first_arg);
+	int c = defineCommand(first_arg);
 	if (c == -1)
 		command_notFound(fd, first_arg);
 	else
@@ -60,7 +60,7 @@ void	Server::multi_join(std::string channel_list, std::string *channel_name, std
 
 	single_channel_name = channel_list.substr(0,channel_list.find(','));
 	if(key->find(',') != std::string::npos)
-	{	
+	{
 		single_key = key->substr(0, key->find(','));
 		*key = " "+key->substr(key->find(',')+1);
 	}
@@ -80,7 +80,7 @@ void	Server::command_join(std::string input, int fd)
 	size_t pos2 = input.find(' ', pos+1);
 
 	if(pos2 == std::string::npos)
-    	channel_name = input.substr(pos+1);
+		channel_name = input.substr(pos+1);
 	else
 	{
 		channel_name = input.substr(pos+1, pos2-pos-1);
@@ -88,49 +88,49 @@ void	Server::command_join(std::string input, int fd)
 	}
 
 	write_msg("The join key is["+key+"]\n");
-    if(channel_name.find(',') != std::string::npos)
+	if(channel_name.find(',') != std::string::npos)
 		multi_join(channel_name, &channel_name, &key,fd);
-    if (channel_list.find(channel_name) != channel_list.end())
-    {
+	if (channel_list.find(channel_name) != channel_list.end())
+	{
 		if(channel_list[channel_name].has_key)
 		{
 			if(key.empty() || key != channel_list[channel_name].key)
 			{
-				replyIRC(fd,ERR_BADCHANNELKEY, "#"+channel_name, ERR_BADCHANNELKEY_MSG); 
+				replyIRC(fd,ERR_BADCHANNELKEY, "#"+channel_name, ERR_BADCHANNELKEY_MSG);
 				return;
 			}
 		}
 		if (channel_list[channel_name].has_limit == true)
-        {
+		{
 			if(channel_list[channel_name].members.size() == channel_list[channel_name].user_limit)
 			{
 				replyIRC(fd,ERR_CHANNELISFULL, "#"+channel_name, ERR_CHANNELISFULL_MSG);
 				return;
 			}
 		}
-        if (channel_list[channel_name].inv_only == true)
-        {
-            if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
+		if (channel_list[channel_name].inv_only == true)
+		{
+			if (channel_list[channel_name].invite_list.find(fd) != channel_list[channel_name].invite_list.end())
 			{
-                channel_list[channel_name].members.insert(fd);
+				channel_list[channel_name].members.insert(fd);
 				channel_list[channel_name].invite_list.erase(fd);
 				join_channel_reply(fd, channel_name);
 			}
-            else
+			else
 			{
 				replyIRC(fd,ERR_INVITEONLYCHAN, "#"+channel_name, ERR_INVITEONLYCHAN_MSG);
 				return;
 			}
-        }
+		}
 		if (!isMember(channel_name, fd))
 		{
-            channel_list[channel_name].members.insert(fd);
+			channel_list[channel_name].members.insert(fd);
 			join_channel_reply(fd, channel_name);
 		}
-    }
-    else
+	}
+	else
 	{
-        newChannel(channel_name, fd);
+		newChannel(channel_name, fd);
 		if(!key.empty())
 			setPassword(fd, key, channel_name, "+");
 		create_channel_reply(fd, channel_name);
@@ -139,7 +139,7 @@ void	Server::command_join(std::string input, int fd)
 
 void	Server::command_msg(std::string input, int fd)
 {
-    std::string message, channel_name, sender_name, cutInput;
+	std::string message, channel_name, sender_name, cutInput;
 	size_t firstPos, secondPos;
 
 	firstPos = input.find(' ');
@@ -171,7 +171,7 @@ void	Server::command_msg(std::string input, int fd)
 		if (fd != fdToSend)
 			hexchat_msg(fd, fdToSend, message+"\r\n");
 	}
-    else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
+	else if (channel_list.find(channel_name) != channel_list.end() && isMember(channel_name, fd))
 		hexchat_channel_msg(fd, channel_name,message);
 	else
 		replyIRC(fd, ERR_NOSUCHNICK, channel_name, ERR_NOSUCHNICK_MSG);
@@ -285,7 +285,7 @@ void	Server::command_kick(std::string input, int fd)
 
 	pos1 = input.find(' ');
 	pos2 = input.find(' ', pos1+1);
-	
+
 	pos3 = input.find(':', pos2+1);
 	channel_name = input.substr(pos1+2, pos2-pos1-2);
 
@@ -345,7 +345,7 @@ void	Server::command_invite(std::string input, int fd)
 	}
 	else
 		client_name = input.substr(client_pos, channel_pos+1-client_pos-2);
-	
+
 	channel_name = input.substr(channel_pos+1);
 	int fdToAdd = isClient(client_name);
 
@@ -371,11 +371,11 @@ void	Server::command_invite(std::string input, int fd)
 	}
 }
 
-void    Server::command_quit(std::string input, int fd)
+void	Server::command_quit(std::string input, int fd)
 {
 	size_t	i = 0;
 	std::string msg, ch_name;
-	
+
 	size_t msg_pos = input.find(':');
 	if(msg_pos != std::string::npos)
 		msg = input.substr(msg_pos+1);
@@ -407,7 +407,7 @@ void	Server::command_notFound(int fd, std::string command)
 	SendToClient(fd, msg);
 }
 
-void    Server::command_topic(std::string input, int fd)
+void	Server::command_topic(std::string input, int fd)
 {
 	size_t chan_pos, topic_pos;
 	std::string channel_name, topic, new_topic;
@@ -424,7 +424,7 @@ void    Server::command_topic(std::string input, int fd)
 	}
 	else
 		channel_name = input.substr(chan_pos+1);
-	
+
 	if(channel_name.empty())
 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/TOPIC", ERR_NEEDMOREPARAMS_MSG);
 	else if(channel_list.find(channel_name) == channel_list.end())
@@ -441,7 +441,7 @@ void    Server::command_topic(std::string input, int fd)
 			replyIRC(fd, RPL_NOTOPIC, "#"+channel_name, RPL_NOTOPIC_MSG);
 		return;
 	}
-	
+
 	if(channel_list[channel_name].topic_command)
 	{
 		if(!isOperator(channel_name, fd)){
@@ -464,7 +464,7 @@ void	Server::command_part(std::string input, int fd)
 
 	channel_name = input.substr(pos1+1, pos2-pos1-2);
 	reason = input.substr(pos2+1);
-	
+
 	if (channel_list.find(channel_name) == channel_list.end())
 	{
 		replyIRC(fd, ERR_NOSUCHCHANNEL, "#"+channel_name, ERR_NOSUCHCHANNEL_MSG);

@@ -15,18 +15,50 @@
 // 	}
 // }
 
-std::string	Server::readMessage(int fd)
+bool	Server::readMessage(int fd)
 {
-	std::string		input;
+	Client		&client = _clientTab[fd];
+	bool		closed = false;
+	std::string		chunk;
+	std::string		&buffer = client.getInputBuffer();
+	bool		connected = true;
 
-	input = readInput(fd);
-	if(checkCommands(input, fd))
-		return "";
-	return (input);
+	chunk = readInput(fd, &closed);
+	if (!chunk.empty())
+		client.appendInput(chunk);
+	while (true)
+	{
+		size_t newlinePos = buffer.find('\n');
+		if (newlinePos == std::string::npos)
+			break;
+		std::string input = buffer.substr(0, newlinePos);
+		buffer.erase(0, newlinePos + 1);
+		if (!input.empty() && input[input.size() - 1] == '\r')
+			input.erase(input.size() - 1);
+		if (input.empty())
+			continue;
+		if (checkCommands(input, fd))
+		{
+			connected = false;
+			break;
+		}
+	}
+	if (connected && closed && !buffer.empty())
+	{
+		std::string input = buffer;
+		buffer.clear();
+		if (!input.empty() && input[input.size() - 1] == '\r')
+			input.erase(input.size() - 1);
+		if (!input.empty() && checkCommands(input, fd))
+			connected = false;
+	}
+	if (closed)
+		connected = false;
+	return (connected);
 }
 
 
-void Server::accessChat(Client& client, int fd)
+void	Server::accessChat(Client& client, int fd)
 {
 	client.setCurrentInput(Client::OTHER);
 	client.setAcces(Client::ALL_);
@@ -35,7 +67,7 @@ void Server::accessChat(Client& client, int fd)
 }
 
 
-void Server::setHexchatInfos(std::string input, int fd)
+void	Server::setHexchatInfos(std::string input, int fd)
 {
 	Client &client = _clientTab[fd];
 	size_t p_user, p_nick, p_pass;
@@ -43,7 +75,7 @@ void Server::setHexchatInfos(std::string input, int fd)
 	p_user = input.find("USER");
 	p_nick = input.find("NICK");
 	p_pass = input.find("PASS");
-	
+
 	if(p_user != std::string::npos)
 	{
 		std::string user;
@@ -112,4 +144,3 @@ void Server::setHexchatInfos(std::string input, int fd)
 	else if(client.getUsername().empty() && client.getNickname().empty())
 		SendToClient(fd, "You must Authenticate with USER, NICK and PASS before accessing server.\r\n");
 }
-

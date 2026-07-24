@@ -303,10 +303,10 @@ void	Server::monitor()
 		}
 		for (int x = 1; x < static_cast<int>(_fds.size()); x++)
 		{
-			if(_fds[x].revents & POLLIN)
+			if(_fds[x].revents & (POLLIN | POLLHUP))
 			{
-				std::string input = readMessage(_fds[x].fd);
-				if (input.empty()){
+				if (!readMessage(_fds[x].fd))
+				{
 					this->disconnectClient(x);
 					x--;
 					continue;
@@ -344,7 +344,7 @@ void	Server::monitor()
 				}
 			}
 
-			if(_fds[x].revents & (POLLHUP | POLLERR))
+			if(_fds[x].revents & POLLERR)
 			{
 				this->disconnectClient(x);
 				x--;

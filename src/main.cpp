@@ -6,7 +6,7 @@ int	main(int argc, char *argv[])
 	if (argc < 3)
 	{
 		error_msg("Please enter port number first and a password (digits) !");
-		return 1;
+		return (1);
 	}
 	int			port = StringToInt(argv[1]);
 	std::string	pass = argv[2];

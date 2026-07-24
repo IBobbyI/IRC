@@ -41,7 +41,7 @@ int         StringToInt(std::string s);
 int 		toInt(std::string str);
 std::string erase_empty_end(std::string input);
 std::string toString(int n);
-std::string	readInput(int fd);
+std::string	readInput(int fd, bool *closed);
 
 // Color / TUI helpers (C++98-safe)
 std::string	colorize(const std::string &color, const std::string &text);
