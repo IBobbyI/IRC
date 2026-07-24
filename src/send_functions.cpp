@@ -299,12 +299,16 @@ void	Server::hexchat_channel_part(int fd, std::string channel_name, std::string 
 	if (it == channel_list.end())
 		return;
 	std::set<int>::iterator itc = it->second.members.begin();
-	// std::string code = ":"+leaver.getNickname()+"!"+leaver.getUsername()+"@ircserver PART #"+channel_name;
-	std::string code = channelFormatMsg(fd, "PART", channel_name);
+	std::string msg = channelFormatMsg(fd, "PART", channel_name);
+
+	if(!reason.empty())
+		msg = msg+" :"+reason+"\r\n";
+	else
+		msg = msg+"\r\n";
 
 	while (itc != it->second.members.end())
 	{
-		SendToClient(*itc, code+" :"+reason+"\r\n");
+		SendToClient(*itc, msg);
 		itc++;
 	}
 }

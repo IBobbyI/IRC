@@ -164,6 +164,7 @@ void	Server::connectClient()
 
 	_idxFd++;
 	write_msg("Client connected!\r\n");
+	SendToClient(clientFd, "You must Authenticate with /USER, /NICK and /PASS before accessing server.\r\n");
 }
 
 // ----------------------------------------------------------------------------------------------------------

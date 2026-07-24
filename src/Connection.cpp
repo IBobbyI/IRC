@@ -95,7 +95,7 @@ void	Server::setHexchatInfos(std::string input, int fd)
 			client.setUsername(user);
 		write_msg( "username is ["+_clientTab[fd].getUsername()+"]");
 	}
-	if(p_nick != std::string::npos)
+	else if(p_nick != std::string::npos)
 	{
 		std::string nick;
 		if(!client.getNickname().empty())
@@ -116,7 +116,7 @@ void	Server::setHexchatInfos(std::string input, int fd)
 			client.setNickname(nick);
 		write_msg("nickname is ["+_clientTab[fd].getNickname()+"]");
 	}
-	if(p_pass != std::string::npos && client.getPass().empty())
+	else if(p_pass != std::string::npos && client.getPass().empty())
 	{
 		std::string pass;
 		if(!client.getPass().empty())
@@ -136,11 +136,13 @@ void	Server::setHexchatInfos(std::string input, int fd)
 		else
 			client.setPass(pass);
 	}
+	else
+		SendToClient(fd, "You must Authenticate with /USER, /NICK and /PASS before accessing server.\r\n");
 
 	if(!client.getUsername().empty() && !client.getNickname().empty() && !client.getPass().empty())
 		accessChat(client, fd);
 	else if(!client.getUsername().empty() && !client.getNickname().empty())
 		SendToClient(fd, "Use '/PASS' to add password before joining channel\r\n");
-	else if(client.getUsername().empty() && client.getNickname().empty())
-		SendToClient(fd, "You must Authenticate with USER, NICK and PASS before accessing server.\r\n");
+	// else if(client.getUsername().empty() && client.getNickname().empty())
+	// 	SendToClient(fd, "You must Authenticate with USER, NICK and PASS before accessing server.\r\n");
 }
