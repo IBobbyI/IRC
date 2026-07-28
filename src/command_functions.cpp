@@ -79,6 +79,12 @@ void	Server::command_join(std::string input, int fd)
 	size_t pos = input.find(' ');
 	size_t pos2 = input.find(' ', pos+1);
 
+	if(pos == std::string::npos)
+	{
+		replyIRC(fd, ERR_NEEDMOREPARAMS, "/JOIN", ERR_NEEDMOREPARAMS_MSG);
+		return;
+	}
+
 	if(pos2 == std::string::npos)
 		channel_name = input.substr(pos+1);
 	else
@@ -373,7 +379,7 @@ void	Server::command_invite(std::string input, int fd)
 
 void	Server::command_quit(std::string input, int fd)
 {
-	size_t	i = 0;
+	// size_t	i = 0;J
 	std::string msg, ch_name;
 
 	size_t msg_pos = input.find(':');
@@ -383,19 +389,19 @@ void	Server::command_quit(std::string input, int fd)
 		msg = "Leaving";
 
 	hexchat_quitChannelMsg(fd, msg); /////
-	removeClientFromAllChannel(fd);
-	check_empty_channel(fd);
-	std::cout << "Fd closing is " << fd << std::endl;
-	while (i < _fds.size())
-	{
-		if (_fds[i].fd == fd)
-		{
-			std::cout << "Fd de i is " << _fds[i].fd<< "for i ="<<i << std::endl;
-			disconnectClient(i);
-			break;
-		}
-		i++;
-	}
+	// removeClientFromAllChannel(fd);
+	// check_empty_channel(fd);
+	// std::cout << "Fd closing is " << fd << std::endl;
+	// while (i < _fds.size())
+	// {
+	// 	if (_fds[i].fd == fd)
+	// 	{
+	// 		std::cout << "Fd de i is " << _fds[i].fd<< "for i ="<<i << std::endl;
+	// 		disconnectClient(i);
+	// 		break;
+	// 	}
+	// 	i++;
+	// }
 }
 
 void	Server::command_notFound(int fd, std::string command)

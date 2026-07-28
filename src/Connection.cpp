@@ -110,7 +110,12 @@ void	Server::setHexchatInfos(std::string input, int fd)
 		size_t pos2= nick.find("\n");
 		if (pos2 <= input.size())
 			nick = nick.substr(0, pos2);
-		if(checkNicknameClients(fd, nick) && pos2 <= input.size())
+		if (!checkNicknameClients(fd, nick))
+		{
+			replyIRC(fd, ERR_NICKNAMEINUSE, nick, ERR_NICKNAMEINUSE_MSG);
+			return;
+		}
+		else if(pos2 <= input.size())
 			client.setNickname(nick.substr(0, pos2));
 		else
 			client.setNickname(nick);

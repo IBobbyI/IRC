@@ -194,6 +194,7 @@ class Server
 
 		/* set/unset POLLOUT on pollfd for a given fd */
 		void	setPollOut(int fd, bool enable);
+		char	_buffer[1024];
 };
 
 #endif
