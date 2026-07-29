@@ -38,6 +38,10 @@ class Client
 		bool		getAnsi();
 		LEVEL		getAcces();
 		INPUT		getCurrentInput();
+		std::string mygetInBuffer();
+		std::string mygetOutBuffer();
+		void		mysetInBuffer(std::string str);
+		void		mysetOutBuffer(std::string str);
 
 		void	connexionMessage();
 		void	setPass(std::string pass);

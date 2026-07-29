@@ -19,6 +19,7 @@ bool	Server::checkCommands(std::string input, int fd)
 	std::string first_arg, second_arg;
 	Client &client = _clientTab[fd];
 
+	write_msg("enterring check_commande");
 	if(client.getAcces() != Client::ALL_)
 	{
 		setHexchatInfos(input, fd);
@@ -51,6 +52,7 @@ bool	Server::checkCommands(std::string input, int fd)
 
 	if(first_arg == "QUIT")
 		return true;
+	write_msg("end of check function called");
 	return false;
 }
 
@@ -79,7 +81,7 @@ void	Server::command_join(std::string input, int fd)
 	size_t pos = input.find(' ');
 	size_t pos2 = input.find(' ', pos+1);
 
-	if(pos == std::string::npos)
+	if(pos == std::string::npos )
 	{
 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/JOIN", ERR_NEEDMOREPARAMS_MSG);
 		return;

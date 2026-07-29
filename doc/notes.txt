@@ -270,6 +270,8 @@ Return an int == 0 if success.
 Connexion TCP ou UDP: 
 > nc localhost portNumber
 
+Il faut utilise l'option -C avec nc car sa permet a netcat d'envoyer \r\n en appuyant sur entree. C'est ce qui est demander pour IRC, chaque commande doit etre fini de \r\n.
+
 
 
 
