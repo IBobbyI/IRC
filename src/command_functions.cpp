@@ -78,10 +78,11 @@ void	Server::multi_join(std::string channel_list, std::string *channel_name, std
 void	Server::command_join(std::string input, int fd)
 {
 	std::string channel_name, message, msg, key, single_channel_name, single_key;
+	input = erase_empty_end(input);
 	size_t pos = input.find(' ');
 	size_t pos2 = input.find(' ', pos+1);
 
-	if(pos == std::string::npos )
+	if(pos == std::string::npos)
 	{
 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/JOIN", ERR_NEEDMOREPARAMS_MSG);
 		return;
@@ -149,15 +150,20 @@ void	Server::command_msg(std::string input, int fd)
 {
 	std::string message, channel_name, sender_name, cutInput;
 	size_t firstPos, secondPos;
+	input = erase_empty_end(input);
 
 	firstPos = input.find(' ');
 	secondPos = input.find(' ', firstPos+1);
 	if (firstPos == std::string::npos || secondPos == std::string::npos)
 	{
-		message = "Usage: PRIVMSG [target] :[message]\r\n";
-		SendToClient(fd, message);
+		replyIRC(fd, ERR_NEEDMOREPARAMS, "/PRIVMSG", ERR_NEEDMOREPARAMS_MSG);
 		return;
 	}
+	// {
+	// 	message = "Usage: PRIVMSG [target] :[message]\r\n";
+	// 	SendToClient(fd, message);
+	// 	return;
+	// }
 	if(input.find('#') != std::string::npos)
 		channel_name = input.substr(firstPos+2, secondPos-firstPos-2);
 	else
@@ -188,6 +194,7 @@ void	Server::command_msg(std::string input, int fd)
 void	Server::command_nick(std::string input, int fd)
 {
 	Client client = _clientTab[fd];
+	input = erase_empty_end(input);
 	std::string	msg;
 
 	size_t pos = input.find(' ');
@@ -199,10 +206,7 @@ void	Server::command_nick(std::string input, int fd)
 		return;
 	}
 	if (!checkNicknameClients(fd, new_name))
-	{
-		// replyIRC(fd, ERR_NICKNAMEINUSE, new_name, ERR_NICKNAMEINUSE_MSG);
 		return;
-	}
 	changeNickname(fd, new_name);
 }
 
@@ -257,8 +261,9 @@ void	Server::printClientList(int fd)
 
 void	Server::command_info(std::string input, int fd)
 {
+	input = erase_empty_end(input);
 	size_t pos = input.find(' ');
-	if(pos == std::string::npos || pos+1 >= input.size() || (input.find(' ', pos+1) != std::string::npos))
+	if(pos == std::string::npos)
 	{
 		SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /INFO [Channel_name or Client_name]\r\n", GREEN);
 		return;
@@ -283,19 +288,29 @@ void	Server::command_info(std::string input, int fd)
 		printClientList(fd);
 	}
 	else
-		SendFormattedToClient(fd,MT_ERROR, "", "", "["+channel_name+"] is not a client or a channel.\r\n", RED);
+		replyIRC(fd, ERR_NOSUCHNICK, channel_name, ERR_NOSUCHNICK_MSG);
+		// SendFormattedToClient(fd,MT_ERROR, "", "", "["+channel_name+"] is not a client or a channel.\r\n", RED);
 }
 
 void	Server::command_kick(std::string input, int fd)
 {
 	size_t pos1, pos2, pos3;
 	std::string channel_name, client_name, reason;
+	input = erase_empty_end(input);
 
 	pos1 = input.find(' ');
 	pos2 = input.find(' ', pos1+1);
-
 	pos3 = input.find(':', pos2+1);
-	channel_name = input.substr(pos1+2, pos2-pos1-2);
+	if(pos1 == std::string::npos || pos2 == std::string::npos)
+	{
+		replyIRC(fd, ERR_NEEDMOREPARAMS, "/KICK", ERR_NEEDMOREPARAMS_MSG);
+		return;
+	}
+
+	if(input.find("#") != std::string::npos)
+		channel_name = input.substr(pos1+2, pos2-pos1-2);
+	else
+		channel_name = input.substr(pos1+1, pos2-pos1-1);
 
 	if(channel_list.find(channel_name) == channel_list.end())
 	{
@@ -317,7 +332,7 @@ void	Server::command_kick(std::string input, int fd)
 	{
 		if (input.find(' ', pos2+1) != std::string::npos)
 		{
-			SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK [client_to_kick] [Reason]\r\n", GREEN);
+			SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK <#channel_name> <client_to_kick> [:Reason]\r\n", GREEN);
 			return;
 		}
 		client_name = input.substr(pos2+1);
@@ -338,21 +353,91 @@ void	Server::command_kick(std::string input, int fd)
 	}
 }
 
+// void	Server::command_kick(std::string input, int fd)
+// {
+// 	size_t pos1, pos2, pos3;
+// 	std::string channel_name, client_name, reason;
+// 	input = erase_empty_end(input);
+// 	reason = "No specified reason.";
+
+// 	pos1 = input.find(' ');
+// 	pos2 = input.find(' ', pos1+1);
+// 	pos3 = input.find(':', pos2+1);
+// 	if(pos1 == std::string::npos || pos2 == std::string::npos)
+// 	{
+// 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/KICK", ERR_NEEDMOREPARAMS_MSG);
+// 		return;
+// 	}
+
+// 	// if(input.find("#") != std::string::npos)
+// 	if(pos3 != std::string::npos)
+// 	{
+// 		channel_name = input.substr(pos1+1, pos3-pos2-2);
+// 		reason = input.substr(pos3+1);
+// 	}
+// 	else
+// 		channel_name = input.substr(pos2+1);
+
+// 	if(channel_list.find(channel_name) == channel_list.end())
+// 	{
+// 		replyIRC(fd, ERR_NOSUCHCHANNEL, "#"+channel_name, ERR_NOSUCHCHANNEL_MSG);
+// 		return;
+// 	}
+// 	if(!isOperator(channel_name, fd))
+// 	{
+// 		replyIRC(fd, ERR_CHANOPRIVSNEEDED, "#"+channel_name, ERR_CHANOPRIVSNEEDED_MSG);
+// 		return;
+// 	}
+
+// 	if (input.find("#") != std::string::npos)
+// 		client_name = input.substr(pos1+1, pos2-pos1-2);
+// 	else
+// 	{
+// 		// if (input.find(' ', pos2+1) != std::string::npos)
+// 		// {
+// 		// 	SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK [client_to_kick] [#channel_name][:Reason]\r\n", GREEN);
+// 		// 	return;
+// 		// }
+// 		client_name = input.substr(pos1+1, pos2-pos1-1);
+		
+// 	}
+
+// 	std::cout << "commade KICK : nick=[" << client_name << "] channel:[" << channel_name << "]" << std::endl;
+
+// 	int fdToKick = isClient(client_name);
+// 	if (fdToKick != -1 && isMember(channel_name, fdToKick))
+// 	{
+// 		hexchat_channel_kick(fd, channel_name, client_name, reason);
+// 		removeClientFromChannel(fdToKick, channel_name);
+// 		check_empty_channel(fdToKick);
+// 	}
+// 	else
+// 	{
+// 		replyIRC(fd, ERR_USERNOTINCHANNEL, _clientTab[fdToKick].getNickname(), ERR_USERNOTINCHANNEL_MSG);
+// 		return;
+// 	}
+// }
+
 void	Server::command_invite(std::string input, int fd)
 {
 	std::string channel_name, client_name;
 	size_t channel_pos, client_pos;
+	input = erase_empty_end(input);
 
-	client_pos = input.find(' ')+1;
-
+	client_pos = input.find(' ');
 	channel_pos =input.find('#');
 	if(channel_pos == std::string::npos)
+		channel_pos = input.find(' ', client_pos+1);
+	if(channel_pos == std::string::npos || client_pos == std::string::npos)
 	{
-		channel_pos = input.find(' ', client_pos);
-		client_name = input.substr(client_pos, channel_pos+1-client_pos-1);
+		replyIRC(fd, ERR_NEEDMOREPARAMS, "/INVITE", ERR_NEEDMOREPARAMS_MSG);
+		return;
 	}
+	
+	if(input.find('#') == std::string::npos)
+		client_name = input.substr(client_pos+1, channel_pos+1-client_pos-2);
 	else
-		client_name = input.substr(client_pos, channel_pos+1-client_pos-2);
+		client_name = input.substr(client_pos+1, channel_pos+1-client_pos-3);
 
 	channel_name = input.substr(channel_pos+1);
 	int fdToAdd = isClient(client_name);
