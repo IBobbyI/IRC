@@ -19,13 +19,11 @@ bool	Server::checkCommands(std::string input, int fd)
 	std::string first_arg, second_arg;
 	Client &client = _clientTab[fd];
 
-	write_msg("enterring check_commande");
 	if(client.getAcces() != Client::ALL_)
 	{
 		setHexchatInfos(input, fd);
 		return (false);
 	}
-	write_msg("full commande: ["+input+"]\n");
 	if(input[0] == '/')
 		input = input.substr(1);
 
@@ -52,7 +50,6 @@ bool	Server::checkCommands(std::string input, int fd)
 
 	if(first_arg == "QUIT")
 		return true;
-	write_msg("end of check function called");
 	return false;
 }
 
@@ -96,7 +93,6 @@ void	Server::command_join(std::string input, int fd)
 		key = input.substr(pos2+1);
 	}
 
-	write_msg("The join key is["+key+"]\n");
 	if(channel_name.find(',') != std::string::npos)
 		multi_join(channel_name, &channel_name, &key,fd);
 	if (channel_list.find(channel_name) != channel_list.end())
@@ -159,11 +155,6 @@ void	Server::command_msg(std::string input, int fd)
 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/PRIVMSG", ERR_NEEDMOREPARAMS_MSG);
 		return;
 	}
-	// {
-	// 	message = "Usage: PRIVMSG [target] :[message]\r\n";
-	// 	SendToClient(fd, message);
-	// 	return;
-	// }
 	if(input.find('#') != std::string::npos)
 		channel_name = input.substr(firstPos+2, secondPos-firstPos-2);
 	else
@@ -289,7 +280,6 @@ void	Server::command_info(std::string input, int fd)
 	}
 	else
 		replyIRC(fd, ERR_NOSUCHNICK, channel_name, ERR_NOSUCHNICK_MSG);
-		// SendFormattedToClient(fd,MT_ERROR, "", "", "["+channel_name+"] is not a client or a channel.\r\n", RED);
 }
 
 void	Server::command_kick(std::string input, int fd)
@@ -353,71 +343,6 @@ void	Server::command_kick(std::string input, int fd)
 	}
 }
 
-// void	Server::command_kick(std::string input, int fd)
-// {
-// 	size_t pos1, pos2, pos3;
-// 	std::string channel_name, client_name, reason;
-// 	input = erase_empty_end(input);
-// 	reason = "No specified reason.";
-
-// 	pos1 = input.find(' ');
-// 	pos2 = input.find(' ', pos1+1);
-// 	pos3 = input.find(':', pos2+1);
-// 	if(pos1 == std::string::npos || pos2 == std::string::npos)
-// 	{
-// 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/KICK", ERR_NEEDMOREPARAMS_MSG);
-// 		return;
-// 	}
-
-// 	// if(input.find("#") != std::string::npos)
-// 	if(pos3 != std::string::npos)
-// 	{
-// 		channel_name = input.substr(pos1+1, pos3-pos2-2);
-// 		reason = input.substr(pos3+1);
-// 	}
-// 	else
-// 		channel_name = input.substr(pos2+1);
-
-// 	if(channel_list.find(channel_name) == channel_list.end())
-// 	{
-// 		replyIRC(fd, ERR_NOSUCHCHANNEL, "#"+channel_name, ERR_NOSUCHCHANNEL_MSG);
-// 		return;
-// 	}
-// 	if(!isOperator(channel_name, fd))
-// 	{
-// 		replyIRC(fd, ERR_CHANOPRIVSNEEDED, "#"+channel_name, ERR_CHANOPRIVSNEEDED_MSG);
-// 		return;
-// 	}
-
-// 	if (input.find("#") != std::string::npos)
-// 		client_name = input.substr(pos1+1, pos2-pos1-2);
-// 	else
-// 	{
-// 		// if (input.find(' ', pos2+1) != std::string::npos)
-// 		// {
-// 		// 	SendFormattedToClient(fd, MT_INFO, "", "", "Usage: /KICK [client_to_kick] [#channel_name][:Reason]\r\n", GREEN);
-// 		// 	return;
-// 		// }
-// 		client_name = input.substr(pos1+1, pos2-pos1-1);
-		
-// 	}
-
-// 	std::cout << "commade KICK : nick=[" << client_name << "] channel:[" << channel_name << "]" << std::endl;
-
-// 	int fdToKick = isClient(client_name);
-// 	if (fdToKick != -1 && isMember(channel_name, fdToKick))
-// 	{
-// 		hexchat_channel_kick(fd, channel_name, client_name, reason);
-// 		removeClientFromChannel(fdToKick, channel_name);
-// 		check_empty_channel(fdToKick);
-// 	}
-// 	else
-// 	{
-// 		replyIRC(fd, ERR_USERNOTINCHANNEL, _clientTab[fdToKick].getNickname(), ERR_USERNOTINCHANNEL_MSG);
-// 		return;
-// 	}
-// }
-
 void	Server::command_invite(std::string input, int fd)
 {
 	std::string channel_name, client_name;
@@ -456,7 +381,6 @@ void	Server::command_invite(std::string input, int fd)
 			replyIRC(fd, ERR_USERONCHANNEL, client_name+" "+channel_name, ERR_USERONCHANNEL_MSG);
 		else
 		{
-			write_msg("channel name is: "+channel_name);
 			channel_list[channel_name].invite_list.insert(fdToAdd);
 			replyIRC(fd, 341, client_name, "#"+channel_name+"\r\n");
 			SendToClient(fdToAdd, nickFormatMsg(fd)+"INVITE "+client_name+" :#"+channel_name+"\r\n");
@@ -466,7 +390,6 @@ void	Server::command_invite(std::string input, int fd)
 
 void	Server::command_quit(std::string input, int fd)
 {
-	// size_t	i = 0;J
 	std::string msg, ch_name;
 
 	size_t msg_pos = input.find(':');
@@ -475,20 +398,7 @@ void	Server::command_quit(std::string input, int fd)
 	else
 		msg = "Leaving";
 
-	hexchat_quitChannelMsg(fd, msg); /////
-	// removeClientFromAllChannel(fd);
-	// check_empty_channel(fd);
-	// std::cout << "Fd closing is " << fd << std::endl;
-	// while (i < _fds.size())
-	// {
-	// 	if (_fds[i].fd == fd)
-	// 	{
-	// 		std::cout << "Fd de i is " << _fds[i].fd<< "for i ="<<i << std::endl;
-	// 		disconnectClient(i);
-	// 		break;
-	// 	}
-	// 	i++;
-	// }
+	hexchat_quitChannelMsg(fd, msg);
 }
 
 void	Server::command_notFound(int fd, std::string command)
@@ -546,48 +456,3 @@ void	Server::command_topic(std::string input, int fd)
 	SendToClient(fd, nickFormatMsg(fd)+"TOPIC #"+channel_name+" :"+new_topic+"\r\n");
 	hexchat_sendToChannel(fd, channel_name, "TOPIC", new_topic);}
 }
-
-// void	Server::command_part(std::string input, int fd)
-// {
-// 	std::string channel_name, reason, temp;
-// 	size_t	pos1, pos2;
-
-// 	pos1 = input.find('#');
-// 	if(pos1 == std::string::npos)
-// 		pos1 = input.find(' ');
-// 	pos2 = input.find(':', pos1+1);
-// 	if(pos2 == std::string::npos)
-// 		pos2 = input.find(' ', pos1+1);
-
-// 	if(pos1 == std::string::npos)
-// 	{
-// 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/PART", ERR_NEEDMOREPARAMS_MSG);
-// 		return;
-// 	}
-
-// 	if(pos2 != std::string::npos)
-// 	{
-// 		channel_name = input.substr(pos1+1, pos2-pos1-2);
-// 		reason = input.substr(pos2+1);
-// 	}
-// 	else
-// 		channel_name = input.substr(pos1+1);
-
-// 	if (channel_list.find(channel_name) == channel_list.end())
-// 	{
-// 		replyIRC(fd, ERR_NOSUCHCHANNEL, "#"+channel_name, ERR_NOSUCHCHANNEL_MSG);
-// 		return;
-// 	}
-// 	if (!isMember(channel_name, fd))
-// 	{
-// 		replyIRC(fd, ERR_NOTONCHANNEL, "#"+channel_name, ERR_NOTONCHANNEL_MSG);
-// 		return;
-// 	}
-// 	hexchat_channel_part(fd, channel_name, reason);
-// 	channel_list[channel_name].members.erase(fd);
-// 	if (isOperator(channel_name, fd))
-// 		channel_list[channel_name].operators.erase(fd);
-// 	if (isInvited(channel_name, fd))
-// 		channel_list[channel_name].invite_list.erase(fd);
-// 	check_empty_channel(fd);
-// }

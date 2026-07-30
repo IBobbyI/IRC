@@ -23,12 +23,6 @@ Client::~Client()
 {
 }
 
-std::string Client::mygetInBuffer(){return _inBuffer;}
-std::string Client::mygetOutBuffer(){return _outBuffer;}
-void Client::mysetInBuffer(std::string str){_inBuffer=_inBuffer.append(str);}
-void Client::mysetOutBuffer(std::string str){_outBuffer=(str);}
-
-
 bool Client::getAnsi()
 {
 	return(_wantsAnsi);
@@ -196,13 +190,6 @@ bool	Client::checkPass(std::string origin, std::string pass)
 void	Client::setUsername(std::string origin)
 {
 	_userName = origin;
-}
-
-void	Client::connexionMessage()
-{
-
-	// SendToSelf(":: Accessing the server ::\r\n\n");
-	SendToSelf("use '/PASS' to enter password.\r\n >");
 }
 
 void	Client::appendOut(const std::string &s)

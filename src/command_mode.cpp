@@ -65,6 +65,7 @@ void	Server::command_mode(std::string input, int fd)
 {
 	size_t channel_pos, key_pos, arg_pos;
 	std::string channel_name, opt, key, arg;
+	input = erase_empty_end(input);
 
 	input = erase_empty_end(input);
 	channel_pos = input.find('#');
@@ -74,7 +75,7 @@ void	Server::command_mode(std::string input, int fd)
 	key_pos = input.find(' ', channel_pos+1);
 	arg_pos = input.find(' ', key_pos+1);
 
-	if(channel_pos == std::string::npos || channel_pos+1 >= input.size()-1)
+	if(channel_pos == std::string::npos)
 	{
 		replyIRC(fd, ERR_NEEDMOREPARAMS, "/MODE", ERR_NEEDMOREPARAMS_MSG);
 		return;
@@ -85,7 +86,7 @@ void	Server::command_mode(std::string input, int fd)
 	else
 		channel_name = input.substr(channel_pos+1);
 
-	if(key_pos == std::string::npos || key_pos+1 >= input.size())
+	if(key_pos == std::string::npos)
 	{
 		replyIRC(fd, RPL_CHANNELMODEIS, "#"+channel_name, getModeChannel(channel_name)+"\r\n");
 		return;

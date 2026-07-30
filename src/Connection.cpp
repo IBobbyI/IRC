@@ -1,20 +1,5 @@
 #include "Server.hpp"
 
-// void Server::displayMessage(int fd, std::string input)
-// {
-// 	/// Function to remove //////
-// 	std::ostringstream ss;
-
-// 	std::map<int, Client>::iterator it = _clientTab.find(fd);
-// 	if (it != _clientTab.end())
-// 		SendToAll(fd, input);
-// 	else
-// 	{
-// 		ss << "Received from fd " << fd << " " << input;
-// 		write_msg(ss.str());
-// 	}
-// }
-
 bool	Server::readMessage(int fd)
 {
 	Client		&client = _clientTab[fd];
@@ -57,63 +42,6 @@ bool	Server::readMessage(int fd)
 	return (connected);
 }
 
-
-// bool	Server::readMessage(int fd)
-// {
-// 	Client		&client = _clientTab[fd];
-// 	bool		closed = false;
-// 	std::string		chunk;
-// 	// std::string		&buffer = client.getInputBuffer();
-// 	bool		connected = true;
-
-// 	chunk = readInput(fd, &closed);
-// 	if (!chunk.empty())
-// 		client.mysetInBuffer(chunk);
-// 	else
-// 		return false;
-// 	while (true)
-// 	{
-// 		std::string	&buffer = client.getInputBuffer();
-// 		if(buffer.empty())
-// 			return true;
-// 		std::cout << "buffer before erasing is: "<< buffer << std::endl;
-// 		size_t newlinePos = buffer.find("\r\n");
-// 		if (newlinePos == std::string::npos)
-// 		{
-// 			write_msg("no full command sent");
-// 			break;
-// 		}
-// 		std::string input = buffer.substr(0, newlinePos);
-// 		buffer.erase(0, newlinePos + 3);
-// 		std::cout << "buffer after erasing is: "<< buffer << std::endl;
-// 		std::cout << "_client inBuffer is now: "<< client.mygetInBuffer() << std::endl;
-// 		if(input.empty())
-// 			continue;
-// 		// if (!input.empty() && input[input.size() - 1] == '\r')
-// 		// 	input.erase(input.size() - 1);
-// 		if (checkCommands(input, fd))
-// 		{
-// 			return false;
-// 			// connected = false;
-// 			// break;
-// 		}
-// 		client.mysetOutBuffer(input);
-// 		std::cout << "Final input is " << input << std::endl;
-// 	}
-// 	// if (connected && closed && !buffer.empty())
-// 	// {
-// 	// 	std::string input = buffer;
-// 	// 	buffer.clear();
-// 	// 	if (!input.empty() && input[input.size() - 1] == '\r')
-// 	// 		input.erase(input.size() - 1);
-// 	// 	if (!input.empty() && checkCommands(input, fd))
-// 	// 		connected = false;
-// 	// }
-// 	if (closed)
-// 		connected = false;
-// 	return (connected);
-// }
-
 void	Server::accessChat(Client& client, int fd)
 {
 	client.setCurrentInput(Client::OTHER);
@@ -121,7 +49,6 @@ void	Server::accessChat(Client& client, int fd)
 	replyIRC(fd, 001, ":Welcome to the localhost Network,", client.getNickname()+"\r\n");
 	replyIRC(fd, 002, ":Your host is ircserver,", "running version 1.0\r\n");
 }
-
 
 void	Server::setHexchatInfos(std::string input, int fd)
 {
@@ -149,7 +76,6 @@ void	Server::setHexchatInfos(std::string input, int fd)
 			client.setUsername(user.substr(0, pos2));
 		else
 			client.setUsername(user);
-		write_msg( "username is ["+_clientTab[fd].getUsername()+"]");
 	}
 	else if(p_nick != std::string::npos)
 	{
@@ -175,7 +101,6 @@ void	Server::setHexchatInfos(std::string input, int fd)
 			client.setNickname(nick.substr(0, pos2));
 		else
 			client.setNickname(nick);
-		write_msg("nickname is ["+_clientTab[fd].getNickname()+"]");
 	}
 	else if(p_pass != std::string::npos && client.getPass().empty())
 	{
@@ -202,8 +127,4 @@ void	Server::setHexchatInfos(std::string input, int fd)
 
 	if(!client.getUsername().empty() && !client.getNickname().empty() && !client.getPass().empty())
 		accessChat(client, fd);
-	// else if(!client.getUsername().empty() && !client.getNickname().empty())
-	// 	SendToClient(fd, "Use '/PASS' to add password before joining channel\r\n");
-	// else if(client.getUsername().empty() && client.getNickname().empty())
-	// 	SendToClient(fd, "You must Authenticate with USER, NICK and PASS before accessing server.\r\n");
 }

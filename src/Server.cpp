@@ -88,24 +88,24 @@ void	Server::disconnectClient(int x)
 	check_empty_channel(fdToClose);
 	close(fdToClose);
 	_clientTab.erase(it);
-	std::cout << "dinconnection de " << x << std::endl;
 	if (x != static_cast<int>(_fds.size()) - 1)
 		_fds[x] = _fds.back();
 	_fds.pop_back();
-	write_msg(nick +" disconnected.");
+	if(nick.empty())
+		write_msg("Guest disconnected.");
+	else
+		write_msg(nick +" disconnected.");
 	_idxFd--;
 }
 
 bool Server::checkNicknameClients(int fd, std::string nick)
 {
-	// Client &client = _clientTab[fd];
 	std::map<int, Client>::iterator it;
 	for(it = _clientTab.begin(); it != _clientTab.end(); it++)
 	{
 		if(it->second.getNickname() == nick)
 		{
 			replyIRC(fd,ERR_NICKNAMEINUSE, nick, ERR_NICKNAMEINUSE_MSG );
-			// SendToClient(fd, ":ircserver 433 "+client.getNickname()+" "+nick+" :Nickname is already in use");
 			return(false);
 		}
 	}
@@ -163,7 +163,7 @@ void	Server::connectClient()
 	_fds.push_back(client_fd);
 
 	_idxFd++;
-	write_msg("Client connected!\r\n");
+	// write_msg("Client connected!\r\n");
 	SendToClient(clientFd, "You must Authenticate with /USER, /NICK and /PASS before accessing server.\r\n");
 }
 
@@ -299,7 +299,7 @@ void	Server::monitor()
 			write_msg("Too many client connected!");
 		if (!_fds.empty() && (_fds[0].revents & POLLIN) && _clientTab.size() < MAX_CLIENTS)
 		{
-			write_msg("New connection to server !");
+			write_msg("\nNew connection to server !");
 			this->connectClient();
 		}
 		for (int x = 1; x < static_cast<int>(_fds.size()); x++)

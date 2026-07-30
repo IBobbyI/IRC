@@ -77,7 +77,6 @@ std::string	formatMessageFull(const std::string &text, const std::string &color,
 std::string	formatStructuredMessage(MessageType type, const std::string &sender, const std::string &target, const std::string &text, const std::string &color, bool useColor)
 {
 	std::ostringstream ss;
-	// ss << "[" << timestamp() << "] ";
 	switch (type)
 	{
 		case MT_SERVER:
@@ -166,71 +165,29 @@ int	StringToInt(std::string s)
 	return (res);
 }
 
-// std::string	readInput(int fd, bool *closed)
-// {
-// 	// std::string	input;
-// 	Client client = _clientTab[fd];
-// 	char		buffer[1024];
-// 	ssize_t		n;
-
-// 	if (closed)
-// 		*closed = false;
-// 	n = recv(fd, buffer, sizeof(buffer), 0);
-// 	if (n > 0)
-// 		input.append(buffer, static_cast<size_t>(n));
-// 	else if (n == 0)
-// 	{
-// 		if (closed)
-// 			*closed = true;
-// 	}
-// 	else if (errno != EAGAIN && errno != EWOULDBLOCK)
-// 	{
-// 		if (closed)
-// 			*closed = true;
-// 	}
-// 	return (input);
-// }
-
-
 std::string	readInput(int fd, bool *closed)
 {
 	std::string	input;
 	char		buffer[1024];
 	ssize_t		n;
 
-	std::cout << "Reading input, closed value is " << *closed << std::endl;
 	if (closed)
 		*closed = false;
 	n = recv(fd, buffer, sizeof(buffer), 0);
-	std::cout << "recv : [" << std::string(buffer, n) << "]\n";
 	if (n > 0)
 	{
 		input.append(buffer, static_cast<size_t>(n));
-		std::cout << "on est ici : case 1" << std::endl;
 	}
 	else if (n == 0)
 	{
-		std::cout << "on est ici : case 2" << std::endl;
 		if (closed)
 			*closed = true;
 	}
 	else if (errno != EAGAIN && errno != EWOULDBLOCK)
 	{
-		std::cout << "on est ici : case 3" << std::endl;
 		if (closed)
 			*closed = true;
 	}
-	std::cout << "reading input is: " <<input<<std::endl;
-	for (int i = 0; i < n; ++i) {
-    	unsigned char c = buffer[i];
-    	if (c == '\r')
-        	std::cout << "\\r";
-    	else if (c == '\n')
-        	std::cout << "\\n";
-    	else
-        	std::cout << c;
-	}
-	std::cout << '\n';
 	return (input);
 }
 

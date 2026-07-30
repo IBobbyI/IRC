@@ -2,7 +2,6 @@
 
 void	Server::SendToClient(int fd, const std::string &message)
 {
-	std::cout << "sending to client message: [" << message <<"]"<< std::endl;
 	std::map<int, Client>::iterator it = _clientTab.find(fd);
 	if (it == _clientTab.end())
 		return;
