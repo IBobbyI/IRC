@@ -223,7 +223,6 @@ void	Server::hexchat_quitChannelMsg(int fd, std::string msg)
 			{
 				if (*it_m != fd && alreadySent.find(*it_m)==alreadySent.end())
 				{
-					write_msg("sendig byebye to :"+toString(*it_m));
 					alreadySent.insert(*it_m);
 					SendToClient(*it_m, nick+"QUIT :"+msg+"\r\n");
 				}
