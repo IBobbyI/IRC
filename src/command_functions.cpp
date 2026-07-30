@@ -55,20 +55,20 @@ bool	Server::checkCommands(std::string input, int fd)
 
 void	Server::multi_join(std::string channel_list, std::string *channel_name, std::string *key, int fd)
 {
-	std::string single_channel_name, single_key;
+	std::string single_channel_name, multi_key;
 
 	single_channel_name = channel_list.substr(0,channel_list.find(','));
 	if(key->find(',') != std::string::npos)
 	{
-		single_key = key->substr(0, key->find(','));
-		*key = " "+key->substr(key->find(',')+1);
+		multi_key = " "+key->substr(key->find(',')+1);
+		// *key = " "+key->substr(key->find(',')+1);
+		*key = key->substr(0, key->find(','));
 	}
 	else if(!key->empty())
 	{
-		single_key = *key;
-		*key = "";
+		multi_key = "";
 	}
-	command_join("/JOIN "+channel_list.substr(channel_list.find(",")+1)+*key, fd);
+	command_join("/JOIN "+channel_list.substr(channel_list.find(",")+1)+multi_key, fd);
 	*channel_name = single_channel_name ;
 }
 
