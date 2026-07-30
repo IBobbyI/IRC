@@ -307,6 +307,7 @@ void	Server::monitor()
 			{
 				if (!readMessage(_fds[x].fd))
 				{
+					command_quit("",_fds[x].fd);
 					this->disconnectClient(x);
 					x--;
 					continue;
