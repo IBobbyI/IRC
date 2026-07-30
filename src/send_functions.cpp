@@ -23,7 +23,7 @@ void	Server::SendToClient(int fd, const std::string &message)
 			setPollOut(fd, true);
 		}
 		else if(errno == EPIPE || errno == ECONNRESET) //client disconected
-			write_msg(_clientTab[fd].getNickname()+" disconnected.");
+			write_msg(_clientTab[fd].getNickname()+"abruptly disconnected.");
 		else
 		{
 			std::ostringstream ss;

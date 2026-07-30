@@ -39,8 +39,8 @@ bool	Server::checkCommands(std::string input, int fd)
 	if(first_arg == "PASS" || first_arg == "USER")
 		return(replyIRC(fd, ERR_ALREADYREGISTRED, first_arg, ERR_ALREADYREGISTRED_MSG));
 
-	void (Server::*tab[11])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
-	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic};
+	void (Server::*tab[12])(std::string input, int fd)  = { &Server::command_join, &Server::command_msg, &Server::command_nick, &Server::command_list,
+	&Server::command_info, &Server::command_kick, &Server::command_invite, &Server::command_quit, &Server::command_mode, &Server::command_helpbot, &Server::command_topic, &Server::command_part};
 
 	int c = defineCommand(first_arg);
 	if (c == -1)
@@ -455,4 +455,49 @@ void	Server::command_topic(std::string input, int fd)
 	channel_list[channel_name].topic = new_topic;
 	SendToClient(fd, nickFormatMsg(fd)+"TOPIC #"+channel_name+" :"+new_topic+"\r\n");
 	hexchat_sendToChannel(fd, channel_name, "TOPIC", new_topic);}
+}
+
+void	Server::command_part(std::string input, int fd)
+{
+	std::string channel_name, reason, temp;
+	size_t	pos1, pos2;
+
+	pos1 = input.find('#');
+	if(pos1 == std::string::npos)
+		pos1 = input.find(' ');
+	pos2 = input.find(':', pos1+1);
+	if(pos2 == std::string::npos)
+		pos2 = input.find(' ', pos1+1);
+
+	if(pos1 == std::string::npos)
+	{
+		replyIRC(fd, ERR_NEEDMOREPARAMS, "/PART", ERR_NEEDMOREPARAMS_MSG);
+		return;
+	}
+
+	if(pos2 != std::string::npos)
+	{
+		channel_name = input.substr(pos1+1, pos2-pos1-2);
+		reason = input.substr(pos2+1);
+	}
+	else
+		channel_name = input.substr(pos1+1);
+
+	if (channel_list.find(channel_name) == channel_list.end())
+	{
+		replyIRC(fd, ERR_NOSUCHCHANNEL, "#"+channel_name, ERR_NOSUCHCHANNEL_MSG);
+		return;
+	}
+	if (!isMember(channel_name, fd))
+	{
+		replyIRC(fd, ERR_NOTONCHANNEL, "#"+channel_name, ERR_NOTONCHANNEL_MSG);
+		return;
+	}
+	hexchat_channel_part(fd, channel_name, reason);
+	channel_list[channel_name].members.erase(fd);
+	if (isOperator(channel_name, fd))
+		channel_list[channel_name].operators.erase(fd);
+	if (isInvited(channel_name, fd))
+		channel_list[channel_name].invite_list.erase(fd);
+	check_empty_channel(fd);
 }
