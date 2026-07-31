@@ -24,9 +24,9 @@ The goal is to create a fully functional server capable of handling multiple cli
 
 - Password-protected server access.
 - User registration needed before accessing the server using:
-  - `PASS` or `/PASS`
-  - `NICK` or `/NICK`
-  - `USER` or `/USER`
+    - `PASS` or `/PASS`
+    - `NICK` or `/NICK`
+    - `USER` or `/USER`
 
 ### User Management
 
@@ -46,7 +46,7 @@ The goal is to create a fully functional server capable of handling multiple cli
 ### Messaging
 
 - Private messages (`/MSG nick message`).
-- Channel messages (`/MSG channel message`). 
+- Channel messages (`/MSG channel message`).
 - Message broadcasting (`message`).
 
 ### Operator Commands
@@ -55,12 +55,11 @@ The goal is to create a fully functional server capable of handling multiple cli
 - `INVITE`: to invite someone to join a channel with invite_only option.
 - `TOPIC`: to set the channel topic.
 - `MODE`: to set optional parameters for channel.
-	`+/- i`: invite only.
-	`+/- l (n)`: client limit.
-	`+/- k (pass)`: password protection.
-	`+/- t`: protect channel topic.
-	`+/- o`: give operator right.
-
+  `+/- i`: invite only.
+  `+/- l (n)`: client limit.
+  `+/- k (pass)`: password protection.
+  `+/- t`: protect channel topic.
+  `+/- o`: give operator right.
 
 ---
 
@@ -76,13 +75,13 @@ The goal is to create a fully functional server capable of handling multiple cli
 
 ## Project Structure
 
-````
+```
 ft_irc/
 ├── include/
 │   ├── Server.hpp
 │   ├── Client.hpp
 │   ├── Utils.hpp
-│   
+│
 │
 ├── src/
 │   ├── Channel_functions.cpp
@@ -98,7 +97,7 @@ ft_irc/
 │
 ├── Makefile
 └── README.md
-````
+```
 
 ---
 
@@ -117,14 +116,16 @@ This will generate the executable:
 ```
 
 Or, you can use:
+
 ```bash
 make run
 ```
+
 This will directly run the executbale file.
 
 ---
 
-##  Usage (without make run)
+## Usage (without make run)
 
 Start the server:
 
@@ -140,8 +141,8 @@ Example:
 
 Where:
 
-* `<port>` is the listening port.
-* `<password>` is the connection password required by clients.
+- `<port>` is the listening port.
+- `<password>` is the connection password required by clients.
 
 ---
 
@@ -149,11 +150,11 @@ Where:
 
 You can connect using any IRC client:
 
-* HexChat
-* WeeChat
-* irssi
-* LimeChat
-* netcat (for testing)
+- HexChat
+- WeeChat
+- irssi
+- LimeChat
+- netcat (for testing)
 
 ### Example with netcat
 
@@ -166,7 +167,7 @@ Authenticate with:
 ```text
 PASS mypassword
 NICK username
-USER username 
+USER username
 ```
 
 ---
@@ -180,7 +181,7 @@ USER username
 | /USER   | Register a user              |
 | /JOIN   | Join a channel or create one |
 | /LEAVE  | Leave a channel              |
-| /MSG 	  | Send a private message       |
+| /MSG    | Send a private message       |
 | /KICK   | Remove a user from a channel |
 | /INVITE | Invite a user to a channel   |
 | /TOPIC  | Set or view a channel topic  |
@@ -221,27 +222,27 @@ USER username
 
 Responsible for:
 
-* Creating and configuring the listening socket.
-* Accepting new client connections.
-* Managing events with `poll()`.
-* Dispatching commands.
+- Creating and configuring the listening socket.
+- Accepting new client connections.
+- Managing events with `poll()`.
+- Dispatching commands.
 
 ### Client
 
 Responsible for:
 
-* Storing user information.
-* Managing authentication state.
-* Sending and receiving messages.
+- Storing user information.
+- Managing authentication state.
+- Sending and receiving messages.
 
 ### Channel
 
 Responsible for:
 
-* Managing channel members.
-* Handling operators.
-* Managing channel modes.
-* Broadcasting messages.
+- Managing channel members.
+- Handling operators.
+- Managing channel modes.
+- Broadcasting messages.
 
 ---
 
@@ -259,13 +260,13 @@ Or use graphical IRC clients such as HexChat.
 
 ### Suggested Tests
 
-* Multiple simultaneous connections.
-* Nickname conflicts.
-* Channel creation and deletion.
-* Private messaging.
-* Channel operator permissions.
-* KICK, INVITE, TOPIC, and MODE commands.
-* Client disconnection and reconnection.
+- Multiple simultaneous connections.
+- Nickname conflicts.
+- Channel creation and deletion.
+- Private messaging.
+- Channel operator permissions.
+- KICK, INVITE, TOPIC, and MODE commands.
+- Client disconnection and reconnection.
 
 ---
 
@@ -273,20 +274,20 @@ Or use graphical IRC clients such as HexChat.
 
 The server handles:
 
-* Invalid passwords.
-* Nickname collisions.
-* Unknown commands.
-* Invalid channel operations.
-* Permission-related errors.
+- Invalid passwords.
+- Nickname collisions.
+- Unknown commands.
+- Invalid channel operations.
+- Permission-related errors.
 
 ---
 
 ## References
 
-* RFC 1459 — Internet Relay Chat Protocol
-* RFC 2812 — Internet Relay Chat: Client Protocol
-* BSD Socket Programming Documentation
-* poll() Manual Pages
+- RFC 1459 — Internet Relay Chat Protocol
+- RFC 2812 — Internet Relay Chat: Client Protocol
+- BSD Socket Programming Documentation
+- poll() Manual Pages
 
 ---
 
@@ -294,13 +295,12 @@ The server handles:
 
 Developed as part of the 42 School curriculum.
 
-* boschwie
-* eborderi
-* sben-has
+- boschwie
+- eborderi
+- sben-has
 
 ---
 
 ## License
 
 This project was developed for educational purposes as part of the 42 curriculum.
-

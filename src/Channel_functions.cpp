@@ -155,7 +155,6 @@ std::string	Server::getChannelInfo(std::string name)
 
 	std::string message = name + " have " + n_member + " members, " + n_op + " operators and " + n_inv + " invited client.\nMembers: " + members + "\nOperators: " + operators + "\nInvited client: " + invited + "\r\n";
 
-	///////////////
 	std::string msg;
 	if(channel_list[name].inv_only)
 		msg = "Invite only: Yes\r\n";
@@ -184,7 +183,6 @@ std::string	Server::getChannelInfo(std::string name)
 	else
 		msg = "Topic protected: No\r\n";
 	message = message + msg;
-	/////////////////////////
 
 	return (message);
 }

@@ -1,7 +1,7 @@
 
-Internet Relay Chat: 
+Internet Relay Chat:
 
-Il s’agit d’un protocole de communication permettant a un ‘client IRC’ (ou plusieurs) de se connecter a un ‘réseaux IRC’ (qui se compose de plusieurs serveurs IRC qui communique entre eux) et ainsi de communiquer avec d’autre personne connecter sur le même server ou le meme réseaux. 
+Il s’agit d’un protocole de communication permettant a un ‘client IRC’ (ou plusieurs) de se connecter a un ‘réseaux IRC’ (qui se compose de plusieurs serveurs IRC qui communique entre eux) et ainsi de communiquer avec d’autre personne connecter sur le même server ou le meme réseaux.
 Une fois la connections au serveur établie, on va pouvoir choisir un ‘nickname’ puis joindre des ‘salons’ de discussions et échanger avec les autres connecter dans ce salon (du même réseaux).
 On pourra aussi avoir des échanges de message privée avec un user en particulier (meme si on n’est pas dans un salon, juste le même réseaux).
 
@@ -23,7 +23,7 @@ poll(): permet d'ecouter (surveiller) les differents fds du tableau avec pour de
 
 Notes:
 Pour socket(); le dernier argument (int protocole) est souvent 0. cela signifie de prendre le protocle par derfaut associer au type de socket choisie.
-donc pour un socket de type SOCK_STREAM -> 0=TCP et pour SOCK_DGRAM -> 0=UDP. 
+donc pour un socket de type SOCK_STREAM -> 0=TCP et pour SOCK_DGRAM -> 0=UDP.
 On peut aussi utiliser la fonction getprotobyname() pour recuperer les infos d'un protocole precit et recuperer son int (->p_proto) mais c'est utilse seulement pour des protocole non standart ou il n'y a aps de par defaut comme par exemple pour les type SOCK_RAW.
 
 ======= Notions :  =====================
@@ -95,7 +95,7 @@ socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
 
 👉 Caractéristiques :
 accès direct aux paquets IP
-tu peux lire/modifier les headers
+tu peux lire/modeifier les headers
 aucun contrôle automatique
 
 📦 Exemple :
@@ -162,15 +162,15 @@ design propre
 
 =========================
 
-OSI Model: 
-L’Open Système Interconnection Model (OSI model), est un ensemble de règle qui régissent la communication au sein d’un réseau. Il y a 7 couches, chacune ayant un role spécifique. Cette approche rend la communication entre different appareilles / technologie plus facile.
+OSI Modeel:
+L’Open Système Interconnection Modeel (OSI model), est un ensemble de règle qui régissent la communication au sein d’un réseau. Il y a 7 couches, chacune ayant un role spécifique. Cette approche rend la communication entre different appareilles / technologie plus facile.
 
 Physical Layer:
 La couche physique (ou matérielle) est la première et la plus profonde. Elle s’occupe de la connection physique entre les appareilles: cables, signaux electrique/optique, ondes…
-Elle ne transporte que des bits (0 et 1). 
+Elle ne transporte que des bits (0 et 1).
 Ex: cable Ethernet, fibre optique, wifi …
 
-Data link: 
+Data link:
 La seconde couche en partant du bas est la couche de liaison des données. Elle permet la communication entre machines sur le même réseau local. Elle gère les adresse MAC, trames ethernet, detections erreur local.
 Ex: Protocole ethernet …
 
@@ -181,14 +181,14 @@ Transport Layer:
 La couche de transport s’assure que les données arrivent dans le bon ordre. Il existe 2 protocole principaux: TCP (fiable et vérifie que tout arrive)  et UDP (plus rapide mais pas de vérif).
 Ex: Web -> TCP || stream/jeux -> UDP …
 
-Session Layer: 
-La couche de session gère l’ouverture et le maintien d’une session de communication. 
+Session Layer:
+La couche de session gère l’ouverture et le maintien d’une session de communication.
 
-Presentation Layer: 
+Presentation Layer:
 La couche de présentation s’occupe du format des données. Elle peut compresser, chiffrer et convertir les formats.
 Ex: Encodage des données …
 
-Application Layer: 
+Application Layer:
 La couche d’application est la plus proche coté user. Elle contient les protocole utiliser par les applications.
 Port:
 Les services écoutent sur des numéros de port connus, compris entre 1 et 1023.
@@ -196,7 +196,7 @@ Exemple:
 - 80: http (listening)
 - 443: https -> C’est le port TCP par défaut pour le trafic HTTPS. C’est une passerelle qui permet aux données d'atteindre leurs destinations avec succès et en toute sécurité.
 
-Ports: 
+Ports:
 Les ports sont des emplacements virtuels dans un système d'exploitation, où les connexions réseau commencent et se terminent.
 Ils aident les ordinateurs à trier le trafic réseau qu'ils reçoivent.
 Chaque port est associé à un processus ou un service spécifique.
@@ -208,22 +208,22 @@ Supposons que Bob transfère un enregistrement audio MP3 à Alice avec le protoc
 Pendant ce temps, l'ordinateur d'Alice peut charger simultanément des pages web HTTP en utilisant le port 80, même si les fichiers de la page web et le fichier audio MP3 arrivent sur l'ordinateur d'Alice via la même connexion WiFi.
 
 
-SERVEUR : 
+SERVEUR :
 
 En TCP/ip, chacun a une adresse et se connecet a une adresse et un port.
 Un server va avoir un socket relier pour ecouter les connexions qui arrivent vers lui (en listen()).
 Si un client cherche a s'y connecter, accept() (qui va accepeter une connexion entrante vers se socket) va creer un nouveau socket relier au socket du server
-avec une stucture addr et une taille d'addresse ip vide qu'on lui donne et qui sera remplit avec les infos du clients qui s'y connecte. 
+avec une stucture addr et une taille d'addresse ip vide qu'on lui donne et qui sera remplit avec les infos du clients qui s'y connecte.
 Ce nouveau socket est independant au socket d'ecoute il va pouvoir faire des read(), write(), etc....
 
 En faite, on n'utilise pas le socket server car sinon, on ne pourrait pas avoir plusieurs client qui s'y connecet. Donc le socket server sert uniquement
-a ecouter une connection entrante et ensuite accept creer le socket pour le coté client. 
+a ecouter une connection entrante et ensuite accept creer le socket pour le coté client.
 
 
 
-VECTEURS: 
+VECTEURS:
 
-En c++, les vecteurs vont permettre de gérer dynamiquement des collections de donnée. Plutot que d'avoir des tableaux statique, qui ne seront pas trop flexible, 
+En c++, les vecteurs vont permettre de gérer dynamiquement des collections de donnée. Plutot que d'avoir des tableaux statique, qui ne seront pas trop flexible,
 les vecteurs vont permettre la redimension automatique de la taille selon les données. C'est parfais quand on ne connais pas en avance la taille des données.
 Les vacteurs permettent aussi des performances optimals pour acceder a des elements aléatoirement et pour ajouter/supp des élements.
 
@@ -246,7 +246,7 @@ struct in_addr {
 . Créer un socket client:
 > #include <sys/socket.h>
 > int socketName = socket(AF_INET, SOCK_STREAM, 0);
-Avec: 
+Avec:
 	- AF_INET : pour ipv4 (adresse familly inet).
 	- SOCK_STREAM: pour un socket TCP;
 	- 0: on veut que la couche IP soit celle utiliser en dessous du transporter ?
@@ -258,7 +258,7 @@ Avec:
 > var_name.sin_family =  AF_INET ;
 > var_name.sin_port =  htons(80) ; (port 80 convertis par htons() ).
 
-. Remplir la dernière variable de la structure sockaddr_in ‘.sin_addr’: 
+. Remplir la dernière variable de la structure sockaddr_in ‘.sin_addr’:
 > inet_pton(AF_INET, «ip_adrr», &var_name.sin_addr.s_addr);
 
 . Établir la connection vers l’adresse ip:
@@ -267,11 +267,7 @@ Return an int == 0 if success.
 
 
 
-Connexion TCP ou UDP: 
+Connexion TCP ou UDP:
 > nc localhost portNumber
 
 Il faut utilise l'option -C avec nc car sa permet a netcat d'envoyer \r\n en appuyant sur entree. C'est ce qui est demander pour IRC, chaque commande doit etre fini de \r\n.
-
-
-
-

@@ -33,7 +33,7 @@ class Client
 		int			getFd();
 		std::string	getPass();
 		std::string	getUsername();
-    	std::string getPrintableUsername();
+		std::string getPrintableUsername();
 		std::string	getNickname();
 		bool		getAnsi();
 		LEVEL		getAcces();
@@ -41,9 +41,9 @@ class Client
 
 		void	setPass(std::string pass);
 		void	setUsername(std::string origin);
-		bool    checkPass(std::string origin, std::string pass);
-		bool    checkUsername(std::string user);
-		bool    checkNickname(std::string nick);
+		bool	checkPass(std::string origin, std::string pass);
+		bool	checkUsername(std::string user);
+		bool	checkNickname(std::string nick);
 		void	setNickname(std::string name);
 		bool	wantsAnsi() const;
 		void	SendToSelf(std::string message);

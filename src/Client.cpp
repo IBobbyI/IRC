@@ -23,13 +23,13 @@ Client::~Client()
 {
 }
 
-bool Client::getAnsi()
+bool	Client::getAnsi()
 {
 	return(_wantsAnsi);
 }
 
 
-Client::LEVEL Client::getAcces()
+Client::LEVEL	Client::getAcces()
 {
 	return(_acces);
 }
@@ -59,12 +59,12 @@ std::string	Client::getUsername()
 	return (_userName);
 }
 
-Client::INPUT Client::getCurrentInput()
+Client::INPUT	Client::getCurrentInput()
 {
 	return(_currentInput);
 }
 
-std::string Client::getPrintableUsername()
+std::string	Client::getPrintableUsername()
 {
 	if (this->_userName.size() <= 9)
 		return (_userName);
@@ -95,7 +95,7 @@ void	Client::setNickname(std::string name)
 
 void Client::setCurrentInput(Client::INPUT currentInput)
 {
-    _currentInput = currentInput;
+	_currentInput = currentInput;
 }
 
 void	Client::appendInput(const std::string &s)
@@ -199,12 +199,12 @@ void	Client::appendOut(const std::string &s)
 
 bool	Client::hasOutgoing() const
 {
-	return !_outBuffer.empty();
+	return (!_outBuffer.empty());
 }
 
 std::string	&Client::getOutBuffer()
 {
-	return _outBuffer;
+	return (_outBuffer);
 }
 
 void	Client::consumeOut(size_t n)

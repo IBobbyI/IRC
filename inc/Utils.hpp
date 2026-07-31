@@ -20,7 +20,7 @@
 # define YELLOW		(std::string)"\033[1;33m"
 # define DEFAULT	(std::string)"\033[0m"
 # define BOLD		(std::string)"\033[1m"
-# define LILAC   	(std::string)"\033[95m"
+# define LILAC		(std::string)"\033[95m"
 
 # define MAGENTA	(std::string)"\033[35m"
 # define CYAN		(std::string)"\033[36m"
@@ -36,8 +36,8 @@
 
 void		error_msg(const char* str);
 void		write_msg(std::string str);
-bool        isNumbers(std::string s);
-int         StringToInt(std::string s);
+bool		isNumbers(std::string s);
+int			StringToInt(std::string s);
 int 		toInt(std::string str);
 std::string erase_empty_end(std::string input);
 std::string toString(int n);

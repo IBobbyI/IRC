@@ -3,45 +3,44 @@ Test functions  JOIN                *
                     - already in    *
                     - invite yes/no *
                 MULTI               *
-                PRIVMSG             
+                PRIVMSG
                     - Can send message to self
                     - Correct uses  *
                     - no crash      *
-                NICK                
+                NICK
                     - symbols yes/no    !!
                 PASS                *
                 USER                -
-                LIST                
+                LIST
                     - Already exists in Hexchat, delete ?
                 INFO                *
-                KICK                
+                KICK
                     - Correct uses
                     - not in channel
-                INVITE              
+                INVITE
                     - Correct uses *
                     - Bug test      *
                     - Does not work exactly like Hexchat
                 QUIT                *
-                HELPBOT             
+                HELPBOT
                     - correct uses  *
                     - no bugs       *
-                TOPIC               
+                TOPIC
                     - [36m[00:42:55] Topic -> [irc] ::Topic [Coucou]
                       [0m
                       Got this output value when using Topic
                     - Same issue when trying on an inexistant channel
                     - Can't use Topic to just see the current Topic
-                LEAVE               
+                LEAVE
                     - replace leave with part to work like hexchat
-                MODE                
+                MODE
                     -i  *
                     -t  *
                     -k  *
-                    -o  
+                    -o
                         - Can give operator to someone not in channel !
-                    -l  
+                    -l
                         - Can enter non numeric values !
                     - Issue when using Mode inside a channel
-                
-ctrl+d working ?        
 
+ctrl+d working ?
