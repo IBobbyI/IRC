@@ -96,6 +96,8 @@ void	Server::command_join(std::string input, int fd)
 		multi_join(channel_name, &channel_name, &key, fd);
 	if (channel_list.find(channel_name) != channel_list.end())
 	{
+		if (isMember(channel_name, fd))
+			return;
 		if (channel_list[channel_name].has_key)
 		{
 			if (key.empty() || key != channel_list[channel_name].key)
@@ -126,11 +128,9 @@ void	Server::command_join(std::string input, int fd)
 				return;
 			}
 		}
-		if (!isMember(channel_name, fd))
-		{
-			channel_list[channel_name].members.insert(fd);
-			join_channel_reply(fd, channel_name);
-		}
+		channel_list[channel_name].members.insert(fd);
+		channel_list[channel_name].invite_list.erase(fd);
+		join_channel_reply(fd, channel_name);
 	}
 	else
 	{
