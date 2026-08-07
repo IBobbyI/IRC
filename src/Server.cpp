@@ -323,15 +323,6 @@ void	Server::monitor()
 						if (!it->second.hasOutgoing())
 							setPollOut(fd, false);
 					}
-					else if (sent == -1)
-					{
-						if (errno != EAGAIN && errno != EWOULDBLOCK)
-						{
-							this->disconnectClient(x);
-							x--;
-							continue;
-						}
-					}
 				}
 				else
 				{

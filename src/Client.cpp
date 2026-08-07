@@ -25,13 +25,12 @@ Client::~Client()
 
 bool	Client::getAnsi()
 {
-	return(_wantsAnsi);
+	return (_wantsAnsi);
 }
-
 
 Client::LEVEL	Client::getAcces()
 {
-	return(_acces);
+	return (_acces);
 }
 
 int	Client::getFd()
@@ -44,7 +43,7 @@ int	Client::getIdx()
 	return (_idx);
 }
 
-std::string	Client::getPass()
+std::string Client::getPass()
 {
 	return (_pass);
 }
@@ -61,7 +60,7 @@ std::string	Client::getUsername()
 
 Client::INPUT	Client::getCurrentInput()
 {
-	return(_currentInput);
+	return (_currentInput);
 }
 
 std::string	Client::getPrintableUsername()
@@ -82,7 +81,7 @@ std::string	Client::getPrintableUsername()
 
 std::string	Client::getNickname()
 {
-	std::string	temp = _nickName;
+	std::string temp = _nickName;
 	while (!temp.empty() && (temp[temp.size() - 1] == '\n' || temp[temp.size() - 1] == '\r'))
 		temp.erase(temp.size() - 1);
 	return (temp);
@@ -121,14 +120,9 @@ void	Client::consumeInput(size_t n)
 		_inBuffer.erase(0, n);
 }
 
-void	Client::SendToSelf(std::string message)
-{
-	send(this->_clientFd, message.c_str(), message.size(), 0);
-}
-
 bool	Client::isEmpty(std::string str)
 {
-	size_t	i = 0;
+	size_t i = 0;
 
 	while (i < str.size())
 	{
@@ -150,7 +144,7 @@ bool	Client::checkNickname(std::string nick)
 	if (startWith.find(nick[0]) == std::string::npos)
 		return (false);
 
-	size_t  i = 1;
+	size_t i = 1;
 
 	while (i < nick.size())
 	{
@@ -169,7 +163,7 @@ bool	Client::checkUsername(std::string user)
 	if (startWith.find(user[0]) == std::string::npos)
 		return (false);
 
-	size_t  i = 1;
+	size_t i = 1;
 
 	while (i < user.size())
 	{
@@ -225,7 +219,7 @@ bool	Client::wantsAnsi() const
 	return (_wantsAnsi);
 }
 
-void Client::setAcces(LEVEL level)
+void	Client::setAcces(LEVEL level)
 {
-	_acces= level;
+	_acces = level;
 }

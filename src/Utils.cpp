@@ -4,9 +4,9 @@
 #include <ctime>
 #include <cstring>
 
-void	error_msg(const char* str)
+void	error_msg(const char *str)
 {
-	std::cout << BOLD << RED << "Error:" << DEFAULT << "\n >  "<< str << std::endl;
+	std::cout << BOLD << RED << "Error:" << DEFAULT << "\n >  " << str << std::endl;
 	exit(1);
 }
 
@@ -79,38 +79,46 @@ std::string	formatStructuredMessage(MessageType type, const std::string &sender,
 	std::ostringstream ss;
 	switch (type)
 	{
-		case MT_SERVER:
-			ss << "[SERVER] ";
-			break;
-		case MT_JOIN:
-			if (!sender.empty()) ss << sender << " has joined the server !";
-			if (!target.empty()) ss << target << " ";
-			break;
-		case MT_LEAVE:
-			if (!sender.empty()) ss << sender << " has left the server.";
-			if (!target.empty()) ss << target << " ";
-			break;
-		case MT_CHANNEL:
-			if (!target.empty()) ss << "[" << target << "] ";
-			if (!sender.empty()) ss << "[" << sender << "] ";
-			break;
-		case MT_PRIVATE:
-			ss << "[PM] ";
-			if (!sender.empty()) ss << sender << " -> you: ";
-			break;
-		case MT_INFO:
-			ss << "[INFO] ";
-			break;
-		case MT_WARN:
-			ss << "[WARN] ";
-			break;
-		case MT_ERROR:
-			ss << "[ERROR] ";
-			break;
-		case MT_GENERIC:
-		default:
-			if (!sender.empty()) ss << sender << ": ";
-			break;
+	case MT_SERVER:
+		ss << "[SERVER] ";
+		break;
+	case MT_JOIN:
+		if (!sender.empty())
+			ss << sender << " has joined the server !";
+		if (!target.empty())
+			ss << target << " ";
+		break;
+	case MT_LEAVE:
+		if (!sender.empty())
+			ss << sender << " has left the server.";
+		if (!target.empty())
+			ss << target << " ";
+		break;
+	case MT_CHANNEL:
+		if (!target.empty())
+			ss << "[" << target << "] ";
+		if (!sender.empty())
+			ss << "[" << sender << "] ";
+		break;
+	case MT_PRIVATE:
+		ss << "[PM] ";
+		if (!sender.empty())
+			ss << sender << " -> you: ";
+		break;
+	case MT_INFO:
+		ss << "[INFO] ";
+		break;
+	case MT_WARN:
+		ss << "[WARN] ";
+		break;
+	case MT_ERROR:
+		ss << "[ERROR] ";
+		break;
+	case MT_GENERIC:
+	default:
+		if (!sender.empty())
+			ss << sender << ": ";
+		break;
 	}
 	ss << text;
 	std::string out = ss.str();
@@ -136,8 +144,8 @@ std::string	ensureCRLF(const std::string &s)
 
 bool	isNumbers(std::string s)
 {
-	size_t	i = 0;
-	std::string	numbers = "0123456789";
+	size_t i = 0;
+	std::string numbers = "0123456789";
 
 	while (i < s.size())
 	{
@@ -167,9 +175,9 @@ int	StringToInt(std::string s)
 
 std::string	readInput(int fd, bool *closed)
 {
-	std::string	input;
-	char		buffer[1024];
-	ssize_t		n;
+	std::string input;
+	char buffer[1024];
+	ssize_t n;
 
 	if (closed)
 		*closed = false;
@@ -183,7 +191,7 @@ std::string	readInput(int fd, bool *closed)
 		if (closed)
 			*closed = true;
 	}
-	else if (errno != EAGAIN && errno != EWOULDBLOCK)
+	else
 	{
 		if (closed)
 			*closed = true;
@@ -201,19 +209,19 @@ std::string	toString(int n)
 int	toInt(std::string str)
 {
 	int n;
-	for(unsigned long i=0; i<str.size(); i++)
-		if(!isdigit(str[i]))
-			return(-1);
+	for (unsigned long i = 0; i < str.size(); i++)
+		if (!isdigit(str[i]))
+			return (-1);
 	std::istringstream(str) >> n;
 	return (n);
 }
 
 std::string	erase_empty_end(std::string input)
 {
-	int n = input.size()-1;
+	int n = input.size() - 1;
 	std::string copy = input;
 
-	while(copy[n] == ' ')
+	while (copy[n] == ' ')
 	{
 		copy.erase(n);
 		n--;

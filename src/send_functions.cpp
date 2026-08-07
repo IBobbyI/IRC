@@ -5,38 +5,8 @@ void	Server::SendToClient(int fd, const std::string &message)
 	std::map<int, Client>::iterator it = _clientTab.find(fd);
 	if (it == _clientTab.end())
 		return;
-
-	if (it->second.hasOutgoing())
-	{
-		it->second.appendOut(message);
-		setPollOut(fd, true);
-		return;
-	}
-
-	ssize_t sent = send(fd, message.c_str(), message.size(), MSG_NOSIGNAL);
-	if (sent == -1)
-	{
-		if (errno == EAGAIN || errno == EWOULDBLOCK)
-		{
-			it->second.appendOut(message);
-			setPollOut(fd, true);
-		}
-		else if (errno == EPIPE || errno == ECONNRESET) // client disconected
-			write_msg(_clientTab[fd].getNickname() + " abruptly disconnected.");
-		else
-		{
-			std::ostringstream ss;
-			ss << "send() failed to client fd " << fd << " errno=" << errno;
-			write_msg(ss.str());
-			it->second.appendOut(message);
-			setPollOut(fd, true);
-		}
-	}
-	else if (static_cast<size_t>(sent) < message.size())
-	{
-		it->second.appendOut(message.substr(sent));
-		setPollOut(fd, true);
-	}
+	it->second.appendOut(message);
+	setPollOut(fd, true);
 }
 
 void	Server::SendToAll(int senderfd, const std::string &message)
