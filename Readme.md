@@ -158,6 +158,7 @@ After joining, you can /JOIN channel, send /PRIVMSG to user etc...
 | /MODE   | Manage channel modes         |
 | /LIST   | list all channels            |
 | /INFO   | infos on channels or clients |
+| /HELPBOT| bot of the server            |
 
 ---
 
@@ -288,6 +289,16 @@ The server handles:
 - IRC basic definition: https://www.ionos.fr/digitalguide/serveur/know-how/irc/ 
 - Socket basic definition: https://jumpcloud.com/it-index/what-is-socket-programming
 - Easy Socket / TCP manipulation:  https://bousk.developpez.com/cours/reseau-c++/TCP/01-premiers-pas/ 
+
+
+AI USAGES:
+
+ - General understanding of the project.
+ - Infos about notions as : socket types, difference between multiplexor ...
+ - Readme redaction.
+ - Numeric code answer to IRC protocol
+ - Test idea
+
 
 ---
 

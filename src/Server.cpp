@@ -249,6 +249,8 @@ std::string	Server::getHelperMessage(int c)
 		return ("Helloooo, I am your helpbot! I will tell you how to use any commands on this server! If you want a list of all available command, just type /HELPBOT COMMANDS!\nUsage: /HELPBOT [Command_name]\r\n");
 	case 10: // TOPIC
 		return ("The TOPIC command will be available only if you are operators on a channel. It is used to change the topic of a channel, only if the Topic mdoe is set on.\nUsage: /TOPIC [Topic]\r\n");
+	case 11: // PART
+		return ("The PART commad will make you leave the current or specified channel.\nUsage: /PART [channel_name] :[reason]\r\n");
 	default:
 		return ("(NULL)\r\n");
 	}
