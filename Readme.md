@@ -1,103 +1,84 @@
-*This project has been created as part of the 42 curriculum by < eborderi >, < boschwie >, < sben-has >*
+*This project has been created as part of the 42 curriculum by eborderi, boschwie, sben-has.*
 
-# Project: Ft_irc
+# ft_irc
 
 ## Description
 
-**ft_irc** is a project from the 42 curriculum that consists of building an IRC (Internet Relay Chat) server in **C++98**, following the requirements of the IRC protocol.
+**ft_irc** is an IRC (Internet Relay Chat) server written in **C++98**, following the IRC protocol (RFC 1459 / RFC 2812).
 
-The goal is to create a fully functional server capable of handling multiple client connections simultaneously, managing channels, private messages, and operator commands.
-
-The server supports the core features of IRC, including client authentication, channel creation and management, private and channel messaging, operator privileges, and the execution of standard IRC commands. It is designed to be compatible with a standard IRC client, providing an experience similar to that of a traditional IRC server.
+It handles many clients at once in a **single thread**, using non-blocking sockets and one `poll()` loop. Clients can authenticate, pick a nickname, create and join channels, talk in channels or in private, and channel operators can kick, invite, set the topic and change channel modes. It is meant to be used with a real IRC client such as HexChat, or with a raw TCP tool like `nc`.
 
 ---
 
 ## Key Notions
 
-- Understand client/server architectures.
-- Work with TCP/IP sockets.
-- Handle multiple connections using a single-threaded event loop.
-- Implement a real-time communication protocol.
-- Improve object-oriented programming skills in C++98.
+- Client/server architecture
+- TCP/IP sockets and non-blocking I/O
+- I/O multiplexing with `poll()` in a single-threaded event loop
+- Implementing a real-time, text-based network protocol
+- Object-oriented design in C++98
 
 ---
 
 ## Features
 
 ### Authentication
+- Password-protected server
+- Clients must register with `PASS`, `NICK` and `USER` before using any other command
+- Wrong passwords and nicknames already in use are rejected with the standard numeric replies
 
-- Password-protected server access.
-- User registration needed before accessing the server using:
-    - `/PASS`
-    - `/NICK`
-    - `/USER`
-
-### User Management
-
-- Nickname handling.
-- User connection/disconnection management.
-- Same nickname detection.
-
-### Channel Management
-
-- Create channels dynamically.
-- Join existing channels (`/JOIN`).
-- Leave channels (`/PART`).
-- List existing channel (`/LIST`).
-- Channel operator privileges (`/MODE`).
+### Channels
+- Create a channel by joining it; the creator becomes its operator
+- Join one or several channels at once, with a key if the channel has one
+- Leave a channel with an optional reason (`PART`)
+- List channels and show information about a channel or a user (`LIST`, `INFO`)
 
 ### Messaging
+- Messages to a channel or to a single user (`PRIVMSG`)
 
-- Private messages (`/PRIVMSG nick :message`).
-- Channel messages (`/PRIVMSG channel :message`).
+### Operator commands
+| Command  | Effect |
+| :------- | :----- |
+| `KICK`   | Remove a user from the channel |
+| `INVITE` | Invite a user to the channel |
+| `TOPIC`  | View or change the channel topic |
+| `MODE`   | Change the channel modes below |
 
-### Operator Commands
+| Mode         | Meaning |
+| :----------- | :------ |
+| `+i` / `-i`  | Invite-only channel |
+| `+t` / `-t`  | Only operators can change the topic |
+| `+k <key>` / `-k` | Set or remove the channel key (password) |
+| `+o <nick>` / `-o <nick>` | Give or take operator rights |
+| `+l <n>` / `-l` | Set or remove the user limit |
 
-- `/KICK` : to kick someone out of the channel.
-- `/INVITE`: to invite someone to join a channel with invite_only option.
-- `/TOPIC`: to set the channel topic.
-- `/MODE`: to set optional parameters for channel.
-  `+/- i`: invite only.
-  `+/- l (n)`: client limit.
-  `+/- k (pass)`: password protection.
-  `+/- t`: protect channel topic.
-  `+/- o`: give operator right.
+### Help bot
+`HELPBOT <command>` explains how to use any command; `HELPBOT COMMANDS` lists them all.
 
 ---
 
 ## Instructions
 
-### Compilation using `make`
+### Requirements
+- A C++ compiler with C++98 support (`c++`, `g++` or `clang++`)
+- `make`
 
-Build the project using:
+### Build
 
 ```bash
 make
 ```
 
-This will generate the executable:
+This creates the `ircserv` executable.
 
-```bash
-./ircserv
-```
-
-### Compilation using `make run`
-
-```bash
-make run
-```
-
-This will directly run the executbale file with port:6667 and password:1234.
-
----
-
-### execution after `make`
-
-Start the server:
+### Run
 
 ```bash
 ./ircserv <port> <password>
 ```
+
+- `<port>`: the port the server listens on
+- `<password>`: the password clients must send with `PASS`
 
 Example:
 
@@ -105,189 +86,144 @@ Example:
 ./ircserv 6667 1234
 ```
 
-Where:
-
-- `<port>` is the listening port.
-- `<password>` is the connection password required by clients.
+`make run` builds the server and starts it on port **6667** with password **1234**.
 
 ---
 
-## Connecting to the Server
+## Connecting to the server
 
-You can connect using any IRC client:
+### With an IRC client
+Any IRC client should work; the project was tested with **HexChat**. Add a server pointing to `localhost/6667` and set the server password.
 
-- HexChat
-- WeeChat
-- irssi
-- LimeChat
-- netcat 
-
-### Example of connexion using netcat
-
-Once the server is running:
+### With netcat
 
 ```bash
-nc localhost 6667
+nc -C localhost 6667
 ```
 
-Authenticate with:
+Then register (the leading `/` is optional):
 
 ```text
-/PASS mypassword
-/NICK username
-/USER username
+PASS 1234
+NICK alice
+USER alice 0 * :Alice
 ```
 
-After joining, you can /JOIN channel, send /PRIVMSG to user etc...
+After that you can join a channel, send messages, and so on.
 
----
+### Command reference
 
-### Supported Commands
-
-| Command | Description                  |
-| ------- | ---------------------------- |
-| /PASS   | Authenticate with the server |
-| /NICK   | Set or change nickname       |
-| /USER   | Register a user              |
-| /JOIN   | Join a channel or create one |
-| /PART   | Leave a channel              |
-| /PRIVMSG| Send a private message       |
-| /KICK   | Remove a user from a channel |
-| /INVITE | Invite a user to a channel   |
-| /TOPIC  | Set or view a channel topic  |
-| /MODE   | Manage channel modes         |
-| /LIST   | list all channels            |
-| /INFO   | infos on channels or clients |
-
----
-
-### Usage Commands
-
-```
-/JOIN channel_name : create or join channel_name;
-/JOIN channel_name1,channel_nameX : create or join multiple channel_name;
-/JOIN channel_name1 password : create or join channel_name and set or enter password;
-/PART channel_name (:reason) : leave channel_name (with reason if mentionned);
-/LIST channel : list all channels on server;
-/INFO channel_name : list infos about channel_name;
-/INFO client_name : list infos about client_name;
-/NICK new_nickname : set nickname as new_nickname;
-/PRIVMSG client_name :message : send 'message' to client_name;
-/PRIVMSG channel_name :message : send 'message' to channel_name;
-/KICK channel_name client_name : kick out client_name from chanel_name;
-/INVITE client_name channel_name : invite client_name in chanel_name;
-/QUIT (:reason): quit the server (with reason if mentionned);
-/TOPIC channel_name : display channel_name topic;
-/TOPIC channel_name :new_topic: set channel_name topic as new_topic;
-/HELPBOT commande : give infos about command;
-/MODE channel_name: set mode for channel;
+```text
+JOIN <channel>[,<channel>...] [<key>]      Join or create one or more channels
+PART <channel> [:<reason>]                 Leave a channel
+LIST                                       List all channels
+INFO <channel|nick>                        Show information about a channel or a user
+NICK <new_nick>                            Change your nickname
+PRIVMSG <nick|channel> :<message>          Send a message
+KICK <channel> <nick> [:<reason>]          Remove a user from a channel (operator)
+INVITE <nick> <channel>                    Invite a user to a channel (operator)
+TOPIC <channel> [:<new_topic>]             Show or set the topic
+MODE <channel> <+|-><mode> [<argument>]    Change channel modes (operator)
+HELPBOT [<command>|COMMANDS]               Ask the help bot
+QUIT [:<reason>]                           Disconnect from the server
 ```
 
 ---
 
 ## Architecture
 
-### Built With
-
+### Built with
 - **C++98**
-- **TCP/IP**
+- **TCP/IP sockets**
 - **poll()**
 - **Makefile**
 
----
-
-### Project Structure
+### Project structure
 
 ```
-ft_irc/
-├── include/
-│   ├── Server.hpp
+.
+├── inc/
 │   ├── Client.hpp
-│   ├── Utils.hpp
-│
-│
+│   ├── Server.hpp
+│   └── Utils.hpp
 ├── src/
-│   ├── Channel_functions.cpp
-│   ├── Client.cpp
-│   ├── command_function.cpp
-│   ├── command_mode.cpp
-│   ├── Connection.cpp
-│   ├── main.cpp
-│   ├── send_function.cpp
-│   ├── Server.cpp
-│   ├── Client.cpp
-│   └── Utils.cpp/
-│
+│   ├── main.cpp                Argument checks, server start-up
+│   ├── Server.cpp              Socket setup, poll() loop, help bot
+│   ├── Connection.cpp          Accepting, reading from and disconnecting clients
+│   ├── Client.cpp              Client state (nickname, registration, buffers)
+│   ├── command_functions.cpp   Command parsing and dispatch
+│   ├── command_mode.cpp        MODE command
+│   ├── Channel_functions.cpp   Channel creation, membership, topic, invites
+│   ├── send_functions.cpp      Replies and broadcasts to clients and channels
+│   └── Utils.cpp               String and number helpers
 ├── Makefile
-└── README.md
+└── Readme.md
 ```
-
----
 
 ### Server
-
-Responsible for:
-
-- Creating and configuring the listening socket.
-- Accepting new client connections.
-- Managing events with `poll()`.
-- Dispatching commands.
+- Creates and configures the listening socket
+- Accepts new clients
+- Watches every socket with `poll()` and reacts to incoming data or disconnections
+- Parses each complete line and dispatches the command
 
 ### Client
+- Stores user information (nickname, username, registration state)
+- Buffers partial input until a full line is received
+- Receives replies and messages
 
-Responsible for:
-
-- Storing user information.
-- Managing authentication state.
-- Sending and receiving messages.
-
-### Channel
-
-Responsible for:
-
-- Managing channel members.
-- Handling operators.
-- Managing channel modes.
-- Broadcasting messages.
+### Channels
+- Track members and operators
+- Store modes, key, user limit, topic and invite list
+- Broadcast messages to their members
 
 ---
 
-## Supported Tests
+## Tested scenarios
 
-- Multiple simultaneous connections.
-- Nickname conflicts.
-- Channel creation and deletion.
-- Private messaging.
-- Channel operator permissions.
-- KICK, INVITE, TOPIC, and MODE commands.
-- Client disconnection and reconnection.
-
----
-
-## Error Handling
-
-The server handles:
-
-- Invalid passwords.
-- Nickname collisions.
-- Unknown commands.
-- Permission-related errors.
+- Several clients connected at the same time
+- Wrong password and nickname conflicts
+- Channel creation, keys, user limits and invite-only channels
+- Channel and private messages
+- Operator rights and the `KICK`, `INVITE`, `TOPIC` and `MODE` commands
+- Clients disconnecting cleanly (`QUIT`) or abruptly
 
 ---
 
-### Resources
+## Error handling
 
-- RFC 1459 — Internet Relay Chat Protocol
-- RFC 2812 — Internet Relay Chat: Client Protocol
-- BSD Socket Programming Documentation
-- poll() Manual Pages
-- Global IRC documentation : https://ircdocs.horse/	
-- Netwrok programming in C : https://www.codequoi.com/programmation-reseau-via-socket-en-c/	
-- 42Intranet videos for server / client basic implementations: https://elearning.intra.42.fr/notions/ft_p/subnotions
-- Non Blocking I/O: https://www.geeksforgeeks.org/operating-systems/blocking-and-nonblocking-io-in-operating-system/ 
-- IRC basic definition: https://www.ionos.fr/digitalguide/serveur/know-how/irc/ 
-- Socket basic definition: https://jumpcloud.com/it-index/what-is-socket-programming
-- Easy Socket / TCP manipulation:  https://bousk.developpez.com/cours/reseau-c++/TCP/01-premiers-pas/ 
+The server answers with the standard IRC numeric replies for:
+
+- Wrong password
+- Nickname already in use
+- Unknown commands
+- Missing parameters
+- Missing operator rights, or channels the user is not on
+
+---
+
+## Resources
+
+- [RFC 1459: Internet Relay Chat Protocol](https://datatracker.ietf.org/doc/html/rfc1459)
+- [RFC 2812: Internet Relay Chat: Client Protocol](https://datatracker.ietf.org/doc/html/rfc2812)
+- [Modern IRC documentation](https://ircdocs.horse/)
+- [Network programming with sockets in C](https://www.codequoi.com/programmation-reseau-via-socket-en-c/) (French)
+- [Blocking and non-blocking I/O](https://www.geeksforgeeks.org/operating-systems/blocking-and-nonblocking-io-in-operating-system/)
+- [What is IRC?](https://www.ionos.fr/digitalguide/serveur/know-how/irc/) (French)
+- [What is socket programming?](https://jumpcloud.com/it-index/what-is-socket-programming)
+- [TCP with C++, first steps](https://bousk.developpez.com/cours/reseau-c++/TCP/01-premiers-pas/) (French)
+- Manual pages: `socket(2)`, `bind(2)`, `listen(2)`, `accept(2)`, `poll(2)`, `recv(2)`, `send(2)`, `fcntl(2)`
+
+---
+
+## AI Usage
+
+AI tools were used as a learning aid for:
+
+- Understanding the overall project
+- Clarifying networking notions (socket types, I/O multiplexing, ...)
+- Looking up the numeric replies defined by the IRC protocol
+- Ideas for test cases
+- Writing this README
 
 ---
 
